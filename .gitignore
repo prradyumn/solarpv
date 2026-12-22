@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+__pycache__/
+# render intermediates: regenerable with source/blender/*.py; the finished video is in site/assets/video/
+Solar PV Lab/source/blender/out/intro_frames/
+Solar PV Lab/source/blender/out/intro_v2_frames/
+Solar PV Lab/source/blender/out/intro_v2_frames_*/
+Solar PV Lab/source/blender/out/intro_v2_test/
