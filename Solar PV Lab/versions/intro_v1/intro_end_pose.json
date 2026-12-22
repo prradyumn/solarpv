@@ -1,0 +1,15 @@
+{
+ "pos": [
+  -12.1412,
+  18.9003,
+  19.43
+ ],
+ "tgt": [
+  0.0,
+  1.0,
+  0.0
+ ],
+ "fov": 34.0,
+ "pose": "wide",
+ "note": "three.js world coords (Y up). Equals elevated(anchor.overview, 31*tan16/tan17, -32, 38), fov 34 (vertical). Array at tilt 22, azimuth 0; golden sun az 255 el 12."
+}

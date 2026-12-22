@@ -1,0 +1,182 @@
+{
+ "s00.instr": {
+  "en": "Build the 1 kilowatt rooftop system step by step.",
+  "gu": "1 કિલોવોટ છત સિસ્ટમ પગલાવાર બનાવો."
+ },
+ "s01.instr": {
+  "en": "Can sunlight run our training centre? Select “Explore system” to begin.",
+  "gu": "શું તડકાથી આપણું તાલીમ કેન્દ્ર ચાલી શકે? શરૂ કરવા “સિસ્ટમ જુઓ” પસંદ કરો."
+ },
+ "s02.instr": {
+  "en": "Find the 5 hazards on the roof (red markers). Tap each one to see why it is unsafe.",
+  "gu": "છત પરના 5 જોખમો (લાલ નિશાન) શોધો. દરેક શા માટે જોખમી છે તે જોવા તેના પર ટેપ કરો."
+ },
+ "s03.instr": {
+  "en": "Tap each part in 3D or in the list. Turn the view to see it from every side.",
+  "gu": "દરેક ઘટક 3D માં અથવા યાદીમાં ટેપ કરો. દરેક બાજુથી જોવા દૃશ્ય ફેરવો."
+ },
+ "s04.instr": {
+  "en": "Tap each level and see how the parts fit together.",
+  "gu": "દરેક સ્તર ટેપ કરો અને જુઓ કે ભાગો કેવી રીતે જોડાય છે."
+ },
+ "s05.instr": {
+  "en": "Drag the slider to open the module. Tap the layers. Then zoom into one cell.",
+  "gu": "મોડ્યુલ ખોલવા સ્લાઇડર ખસેડો. સ્તરો પર ટેપ કરો. પછી એક કોષમાં ઝૂમ કરો."
+ },
+ "s06.instr": {
+  "en": "Predict first. Then change sunlight and temperature, one at a time. Watch the I V curve.",
+  "gu": "પહેલાં અનુમાન કરો. પછી તડકો અને તાપમાન, એક સમયે એક, બદલો. I V વક્ર જુઓ."
+ },
+ "s07.instr": {
+  "en": "First point the panel at the morning sun. Then find the one fixed position that gives the most energy over the whole day.",
+  "gu": "પહેલાં પેનલને સવારના સૂર્ય તરફ કરો. પછી આખા દિવસમાં સૌથી વધુ ઊર્જા આપે તેવી એક ફિક્સ સ્થિતિ શોધો."
+ },
+ "s08.instr": {
+  "en": "On the bench, connect the two modules in series and read the meter. Then connect them in parallel and compare.",
+  "gu": "બેન્ચ પર બે મોડ્યુલ શ્રેણીમાં જોડો અને મીટર વાંચો. પછી તેમને સમાંતર જોડો અને સરખાવો."
+ },
+ "s09.instr": {
+  "en": "Build two strings of 2 modules in series. Then connect both strings in parallel to the AJB input (IN + / IN −).",
+  "gu": "2 મોડ્યુલની બે શ્રેણી સ્ટ્રિંગ બનાવો. પછી બંને સ્ટ્રિંગને AJB ઇનપુટ (IN + / IN −) સાથે સમાંતર જોડો."
+ },
+ "s10.instr": {
+  "en": "Move the sun into the afternoon and watch the tank shadow. Turn on X-ray to see which cell group is hit. Then try site B.",
+  "gu": "સૂર્યને બપોર પછી ખસેડો અને ટાંકીનો પડછાયો જુઓ. કયું કોષ જૂથ અસર પામે છે તે જોવા એક્સ-રે ચાલુ કરો. પછી જગ્યા B અજમાવો."
+ },
+ "s11.instr": {
+  "en": "Raise the cell temperature and watch the power. Then switch on the thermal camera and tap the hot spot.",
+  "gu": "કોષનું તાપમાન વધારો અને પાવર જુઓ. પછી થર્મલ કેમેરા ચાલુ કરો અને ગરમ ભાગ પર ટેપ કરો."
+ },
+ "s12.instr": {
+  "en": "Tap each stage from the array to the grid. Compare the DC and AC waveforms.",
+  "gu": "એરેથી ગ્રીડ સુધી દરેક તબક્કા પર ટેપ કરો. DC અને AC વેવફોર્મ સરખાવો."
+ },
+ "s13.instr": {
+  "en": "Output is below the 1,000 watts rating. Use the tools to find out why. Then diagnose and choose a remedy.",
+  "gu": "આઉટપુટ 1,000 વોટ રેટિંગ કરતાં ઓછું છે. કારણ શોધવા સાધનો વાપરો. પછી નિદાન કરો અને ઉપાય પસંદ કરો."
+ },
+ "s14.instr": {
+  "en": "New faults, fewer hints. Use evidence to diagnose and bring the output back.",
+  "gu": "નવી ખામીઓ, ઓછા સંકેત. પુરાવા વાપરી નિદાન કરો અને આઉટપુટ પાછું લાવો."
+ },
+ "b.ppe": {
+  "en": "Tap the PPE: helmet, gloves and safety shoes.",
+  "gu": "PPE પર ટેપ કરો: હેલ્મેટ, હાથમોજાં અને સેફ્ટી શૂઝ."
+ },
+ "b.ballast": {
+  "en": "Tap the glowing spot to place the ballast base.",
+  "gu": "બેલાસ્ટ આધાર મૂકવા ચમકતી જગ્યા પર ટેપ કરો."
+ },
+ "b.structure": {
+  "en": "Tap to fix the mounting structure. It faces south.",
+  "gu": "માઉન્ટિંગ સ્ટ્રક્ચર લગાવવા ટેપ કરો. તે દક્ષિણ તરફ છે."
+ },
+ "b.tilt": {
+  "en": "Choose the tilt for Gujarat.",
+  "gu": "ગુજરાત માટે ઢાળ પસંદ કરો."
+ },
+ "b.earth": {
+  "en": "Earth first: bond the frames and structure to the DC earth pit.",
+  "gu": "પહેલાં અર્થિંગ: ફ્રેમ અને સ્ટ્રક્ચરને DC અર્થ પિટ સાથે જોડો."
+ },
+ "b.la": {
+  "en": "Fix the lightning arrester (LA) with its own earth pit.",
+  "gu": "લાઇટનિંગ એરેસ્ટર (LA) તેના અલગ અર્થ પિટ સાથે લગાવો."
+ },
+ "b.ajb": {
+  "en": "Tap to fit the AJB and connect both strings.",
+  "gu": "AJB લગાવી બંને સ્ટ્રિંગ જોડવા ટેપ કરો."
+ },
+ "b.dcdb": {
+  "en": "Run the DC cable down. Tap to fit the DCDB.",
+  "gu": "DC કેબલ નીચે લાવો. DCDB લગાવવા ટેપ કરો."
+ },
+ "b.inverter": {
+  "en": "Fit the inverter. Do not switch it on yet.",
+  "gu": "ઇન્વર્ટર લગાવો. હજી ચાલુ ન કરો."
+ },
+ "b.acdb": {
+  "en": "Fit the ACDB (MCB and AC SPD) with its own AC earth.",
+  "gu": "ACDB (MCB અને AC SPD) તેના અલગ AC અર્થ સાથે લગાવો."
+ },
+ "b.meter": {
+  "en": "The net meter is fitted and sealed by the DISCOM. Tap to add it.",
+  "gu": "નેટ મીટર વીજ કંપની (DISCOM) લગાવે અને સીલ કરે છે. ઉમેરવા ટેપ કરો."
+ },
+ "b.meas": {
+  "en": "DC isolator OFF. Test each string, the earthing and the insulation.",
+  "gu": "DC આઇસોલેટર બંધ રાખો. દરેક સ્ટ્રિંગ, અર્થિંગ અને ઇન્સ્યુલેશન ટેસ્ટ કરો."
+ },
+ "b.sw": {
+  "en": "Switch on in the safe order (as in the inverter manual).",
+  "gu": "સલામત ક્રમમાં ચાલુ કરો (ઇન્વર્ટર મેન્યુઅલ મુજબ)."
+ },
+ "b.done": {
+  "en": "Done. Solar power now runs the training room.",
+  "gu": "થઈ ગયું. હવે સોલાર પાવરથી તાલીમ ખંડ ચાલે છે."
+ },
+ "b.dArray": {
+  "en": "Tap to install the panels on the roof.",
+  "gu": "છત પર પેનલ લગાવવા ટેપ કરો."
+ },
+ "b.dBoard": {
+  "en": "Tap to fit the DCDB, inverter, ACDB, net meter and earthing.",
+  "gu": "DCDB, ઇન્વર્ટર, ACDB, નેટ મીટર અને અર્થિંગ લગાવવા ટેપ કરો."
+ },
+ "b.dOn": {
+  "en": "Tap to switch on: AC first, then DC, then the inverter starts.",
+  "gu": "ચાલુ કરવા ટેપ કરો: પહેલાં AC, પછી DC, પછી ઇન્વર્ટર શરૂ થાય."
+ },
+ "b.mod-1": {
+  "en": "Tap the glowing slot to mount panel 1 of 4.",
+  "gu": "4 માંથી પેનલ 1 લગાવવા ચમકતા સ્લોટ પર ટેપ કરો."
+ },
+ "b.mod-2": {
+  "en": "Tap the glowing slot to mount panel 2 of 4.",
+  "gu": "4 માંથી પેનલ 2 લગાવવા ચમકતા સ્લોટ પર ટેપ કરો."
+ },
+ "b.mod-3": {
+  "en": "Tap the glowing slot to mount panel 3 of 4.",
+  "gu": "4 માંથી પેનલ 3 લગાવવા ચમકતા સ્લોટ પર ટેપ કરો."
+ },
+ "b.mod-4": {
+  "en": "Tap the glowing slot to mount panel 4 of 4.",
+  "gu": "4 માંથી પેનલ 4 લગાવવા ચમકતા સ્લોટ પર ટેપ કરો."
+ },
+ "b.str-1": {
+  "en": "Tap to join string 1. Push the MC4 until it clicks.",
+  "gu": "સ્ટ્રિંગ 1 જોડવા ટેપ કરો. MC4 ક્લિક થાય ત્યાં સુધી દબાવો."
+ },
+ "b.str-2": {
+  "en": "Tap to join string 2. Push the MC4 until it clicks.",
+  "gu": "સ્ટ્રિંગ 2 જોડવા ટેપ કરો. MC4 ક્લિક થાય ત્યાં સુધી દબાવો."
+ },
+ "demo.1": {
+  "en": "Ask Swiftee in Gujarati to explain solar energy.",
+  "gu": "સ્વિફ્ટીને ગુજરાતીમાં સૌર ઊર્જા સમજાવવા કહો."
+ },
+ "demo.2": {
+  "en": "Open a solar module and look inside. Tap a layer.",
+  "gu": "સોલાર મોડ્યુલ ખોલીને અંદર જુઓ. કોઈ સ્તર પર ટેપ કરો."
+ },
+ "demo.3": {
+  "en": "Your turn: change the tilt and direction. Watch the power change.",
+  "gu": "તમારો વારો: પેનલનો ઢાળ અને દિશા બદલો. પાવર બદલાતો જુઓ."
+ },
+ "demo.4": {
+  "en": "Move the sun into the afternoon. Watch the water-tank shadow reach the panel.",
+  "gu": "સૂર્યને બપોર પછી ખસેડો. ટાંકીનો પડછાયો પેનલ સુધી પહોંચતો જુઓ."
+ },
+ "demo.5": {
+  "en": "X-ray: see which cell group is hit and the bypass diode at work.",
+  "gu": "એક્સ-રે: કયું કોષ જૂથ અસર પામ્યું છે અને બાયપાસ ડાયોડ કામ કરતો જુઓ."
+ },
+ "demo.6": {
+  "en": "The power has dropped. Use a tool to find out why.",
+  "gu": "પાવર ઘટ્યો છે. કારણ શોધવા સાધન વાપરો."
+ },
+ "demo.7": {
+  "en": "Fixed. The system is back to full power.",
+  "gu": "ઠીક થઈ ગયું. સિસ્ટમ ફરી પૂરા પાવર પર છે."
+ }
+}

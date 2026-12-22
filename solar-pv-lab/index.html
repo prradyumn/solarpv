@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Solar PV Lab · Swiftee</title>
+  <meta name="description" content="Interactive 3D installation, energy-generation and troubleshooting simulator for ITI trainers and trainees (prototype)." />
+  <link rel="icon" type="image/webp" href="./assets/img/favicon.webp" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./assets/img/icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" /><meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /><meta name="theme-color" content="#030c29" />
+  <style>
+    /* critical styles for the loader / error / rotate screens: they must work even if the app bundle fails (playbook §14) */
+    :root { --bg: #030c29; --text: #e6ebf5; --muted: #94a0b8; --track: rgba(255,255,255,.1); --primary: #3b6ef5; --cta: #ffb81c; }
+    :root[data-theme="light"] { --bg: #eef4ff; --text: #14213d; --muted: #5b6880; --track: rgba(20,33,61,.1); --primary: #2f5ff3; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: Poppins, 'Noto Sans Gujarati', 'Nirmala UI', system-ui, sans-serif; }
+    [hidden] { display: none !important; }
+    #load { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; background: var(--bg); transition: opacity .5s ease; }
+    #load.h { opacity: 0; pointer-events: none; }
+    #load .room { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #load .room path { fill: none; stroke: #2f4fa8; stroke-width: 1.2; opacity: .55; vector-effect: non-scaling-stroke; }
+    :root[data-theme="light"] #load .room path { stroke: #a9bbdc; }
+    #load::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 45% 40% at 50% 50%, var(--bg) 30%, transparent 75%); pointer-events: none; }
+    .load-box { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 16px; }
+    .load-logo { width: min(260px, 60vw); height: auto; }
+    .load-track { width: min(280px, 62vw); height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+    .load-track i { display: block; width: 4%; height: 100%; border-radius: 3px; background: var(--primary); transition: width .3s ease; }
+    #loadText { font-size: 12px; color: var(--muted); max-width: 40ch; text-align: center; }
+    #load[data-err] .load-track { display: none; }
+    #load[data-err] #loadText { font-size: 14px; line-height: 1.5; color: var(--text); }
+    #loadRetry { min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #1d1500; font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; }
+    #rotate { display: none; }
+  </style>
+  <script>try { var th = localStorage.getItem('pvlab-theme'); if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; } catch (e) {}</script>
+  <script>
+  // Boot watchdog (playbook §14): if the app fails to load, or loading STALLS for 45 s, show a localized error with Retry
+  // instead of an endless "Loading…". Text lives here because it must work even when the app bundle does not.
+  window.bootText = {
+    en: { err: 'Could not load the simulation. Please try again.', retry: 'Retry', webgl: 'This device or browser cannot show 3D graphics. Please try another browser (Chrome or Edge) or another device.' },
+    gu: { err: 'સિમ્યુલેશન લોડ થઈ શક્યું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.', retry: 'ફરી પ્રયાસ કરો', webgl: 'આ ઉપકરણ અથવા બ્રાઉઝર 3D ગ્રાફિક્સ બતાવી શકતું નથી. કૃપા કરીને બીજું બ્રાઉઝર (Chrome અથવા Edge) અથવા બીજું ઉપકરણ વાપરો.' }
+  };
+  window.bootLang = function () { var q = new URLSearchParams(location.search), l = (q.get('lang') || q.get('lan') || q.get('lng') || (q.get('mode') === 'demo' ? 'gu' : 'en')).toLowerCase(); return l === 'gu' ? 'gu' : 'en'; };
+  window.bootFail = function (msg, detail) {
+    var l = document.getElementById('load'); if (!l || l.dataset.err) return; l.dataset.err = '1'; l.classList.remove('h');
+    var T = window.bootText[window.bootLang()];
+    var t = document.getElementById('loadText'); if (t) t.textContent = (msg || T.err) + (detail && /[?&]dev=1/.test(location.search) ? ' (' + detail + ')' : '');
+    var b = document.getElementById('loadRetry'); if (b) { b.hidden = !!msg && msg === T.webgl; b.textContent = T.retry; }
+  };
+  window.bootPoke = function () { clearTimeout(window.bootTimer); window.bootTimer = setTimeout(function () { window.bootFail(); }, 45000); };
+  window.bootPoke();
+  document.addEventListener('error', function (e) { var n = e.target && e.target.tagName; if (n === 'SCRIPT' && !/\.glb\.js/.test(e.target.src || '')) window.bootFail(null, 'script ' + (e.target.src || '')); }, true);
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <div id="stage" class="stage" role="img" aria-label="3D model of a school rooftop with a solar PV system"></div>
+  <div id="hud" class="hud"></div>
+  <div id="rotate" role="alertdialog" aria-live="assertive"><svg class="rotate-ico" viewBox="0 0 64 64" aria-hidden="true"><rect class="ph" x="22" y="10" width="20" height="36" rx="4"/></svg><h2 id="rotateTitle">Please rotate your device</h2></div>
+  <div id="tourOverlay" class="tour-overlay" hidden>
+    <div id="tourSpotlight" class="tour-spotlight"></div>
+    <div id="tourTooltip" class="tour-tooltip" role="dialog" aria-live="polite">
+      <div id="tourProgress" class="tour-tooltip-progress"></div>
+      <div id="tourTitle" class="tour-tooltip-title"></div>
+      <div id="tourBody" class="tour-tooltip-body"></div>
+      <div class="tour-tooltip-footer">
+        <button id="tourSkipBtn" class="tour-skip-btn" type="button"></button>
+        <div class="tour-tooltip-nav"><button id="tourBackBtn" class="tour-nav-btn" type="button"></button><button id="tourNextBtn" class="tour-nav-btn tour-nav-btn-primary" type="button"></button></div>
+      </div>
+    </div>
+  </div>
+  <button id="devSkip" class="btn" type="button" hidden>DEV · Skip ›</button>
+  <div id="load"><svg class="room" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M620.0 330V570 M620 330.0H980 M650.0 330V570 M620 350.0H980 M680.0 330V570 M620 370.0H980 M710.0 330V570 M620 390.0H980 M740.0 330V570 M620 410.0H980 M770.0 330V570 M620 430.0H980 M800.0 330V570 M620 450.0H980 M830.0 330V570 M620 470.0H980 M860.0 330V570 M620 490.0H980 M890.0 330V570 M620 510.0H980 M920.0 330V570 M620 530.0H980 M950.0 330V570 M620 550.0H980 M980.0 330V570 M620 570.0H980 M620.0 570L0.0 900 M620.0 330L0.0 0 M620 330.0L0 0.0 M980 330.0L1600 0.0 M650.0 570L133.3 900 M650.0 330L133.3 0 M620 350.0L0 75.0 M980 350.0L1600 75.0 M680.0 570L266.7 900 M680.0 330L266.7 0 M620 370.0L0 150.0 M980 370.0L1600 150.0 M710.0 570L400.0 900 M710.0 330L400.0 0 M620 390.0L0 225.0 M980 390.0L1600 225.0 M740.0 570L533.3 900 M740.0 330L533.3 0 M620 410.0L0 300.0 M980 410.0L1600 300.0 M770.0 570L666.7 900 M770.0 330L666.7 0 M620 430.0L0 375.0 M980 430.0L1600 375.0 M800.0 570L800.0 900 M800.0 330L800.0 0 M620 450.0L0 450.0 M980 450.0L1600 450.0 M830.0 570L933.3 900 M830.0 330L933.3 0 M620 470.0L0 525.0 M980 470.0L1600 525.0 M860.0 570L1066.7 900 M860.0 330L1066.7 0 M620 490.0L0 600.0 M980 490.0L1600 600.0 M890.0 570L1200.0 900 M890.0 330L1200.0 0 M620 510.0L0 675.0 M980 510.0L1600 675.0 M920.0 570L1333.3 900 M920.0 330L1333.3 0 M620 530.0L0 750.0 M980 530.0L1600 750.0 M950.0 570L1466.7 900 M950.0 330L1466.7 0 M620 550.0L0 825.0 M980 550.0L1600 825.0 M980.0 570L1600.0 900 M980.0 330L1600.0 0 M620 570.0L0 900.0 M980 570.0L1600 900.0 M608.1 323.7H991.9V576.3H608.1Z M578.6 308.0H1021.4V592.0H578.6Z M534.2 284.3H1065.8V615.7H534.2Z M476.0 253.3H1124.0V646.7H476.0Z M404.8 215.4H1195.2V684.6H404.8Z M321.2 170.9H1278.8V729.1H321.2Z M225.6 120.1H1374.4V779.9H225.6Z M118.4 63.0H1481.6V837.0H118.4Z"/></svg><div class="load-box"><img src="./assets/img/ConveGenius-logo-dark.webp" alt="ConveGenius.AI" class="load-logo" data-logo><div class="load-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loadBar"></i></div><span id="loadText" role="status">Loading the rooftop… · છત લોડ થઈ રહી છે…</span><button id="loadRetry" class="btn" type="button" hidden onclick="location.reload()">Retry</button></div></div>
+  <noscript>This simulator needs JavaScript and WebGL.</noscript>
+  <!-- SwiftPAL Platform Bridge: copied unchanged from the FLN math games (MT01A01_L05_S02/index.html). Declares the bare top-level
+     const SwiftPAL used by js/xapi.js (SwiftPAL.sendEvent). Do not edit here; update it from the source when the bridge changes. -->
+<script>
+/**
+ * SwiftPAL Platform Bridge
+ * =========================
+ * Single dispatcher for all native ↔ JS communication.
+ * Injected inline into every activity HTML by render.js (%%SWIFTPAL_BRIDGE%%).
+ *
+ * PLATFORMS SUPPORTED
+ *   android   — window.Android JavascriptInterface
+ *   ios       — window.webkit.messageHandlers.swiftpal (WKWebView)
+ *   web       — window.parent / window.opener postMessage (iframe / React)
+ *   electron  — window.opener postMessage
+ *
+ * PUBLIC API
+ *   SwiftPAL.sendEvent(payload)              → fire-and-forget event (used by EventBus)
+ *   SwiftPAL.invoke(name, ...args)           → call any native function by name
+ *   SwiftPAL.query(name, timeout, ...args)   → call native, await callback with result
+ *   SwiftPAL.platform                        → detected platform string
+ *
+ * ANDROID CALLBACK PATTERN (for query())
+ *   Android receives resolverId as last arg, then calls back:
+ *     webView.evaluateJavascript(
+ *       "window.__swiftpalResolvers['RESOLVER_ID'] && " +
+ *       "window.__swiftpalResolvers['RESOLVER_ID']('" + result + "')", null
+ *     );
+ *   Each call gets a unique resolverId so parallel queries never collide.
+ */
+const SwiftPAL = (function () {
+
+  /* ── Platform detection ── */
+  const PLATFORM =
+    (window.Android && typeof window.Android.sendEvent === 'function') ? 'android' :
+    (window.webkit?.messageHandlers?.swiftpal)                         ? 'ios'     :
+    (window.parent !== window)                                          ? 'web'     :
+    (window.opener)                                                     ? 'electron':
+                                                                          'web';
+
+  /* ── Resolver map for query() callbacks ──
+     Keyed by unique resolverId so parallel in-flight queries never collide.
+     Android (or any native side) resolves a specific Promise by calling:
+       window.__swiftpalResolvers['<id>']('<result>')                       */
+  window.__swiftpalResolvers = window.__swiftpalResolvers || {};
+
+  /* ═══════════════════════════════════════════════════════════════
+     CORE DISPATCHER
+     Routes a function call to the correct native channel.
+     name  = method name on the native side
+     args  = arguments to forward
+     ═══════════════════════════════════════════════════════════════ */
+  function _call(name, args) {
+    try {
+      switch (PLATFORM) {
+
+        case 'android':
+          /* JavascriptInterface — each method called by name directly.
+             All args are forwarded; for sendEvent the payload is already
+             a JSON string at this point.                                  */
+          if (window.Android && typeof window.Android[name] === 'function') {
+            window.Android[name](...args);
+          } else {
+            console.warn(`[SwiftPAL Bridge] Android.${name} not found`);
+          }
+          break;
+
+        case 'ios':
+          /* WKWebView messageHandlers — wraps name + args into one object */
+          window.webkit.messageHandlers.swiftpal.postMessage({ fn: name, args });
+          break;
+
+        case 'android':   /* already handled above — unreachable but explicit */
+          break;
+
+        case 'web':
+        case 'electron':
+        default:
+          /* iframe / React web / Electron — postMessage to parent or opener */
+          const target = window.parent !== window ? window.parent
+                       : window.opener             ? window.opener
+                       : null;
+          if (target) {
+            target.postMessage({ source: 'swiftpal', fn: name, args }, '*');
+          }
+          break;
+      }
+    } catch (e) {
+      console.warn(`[SwiftPAL Bridge] _call error for ${name}:`, e);
+    }
+
+    /* Always fire a local CustomEvent regardless of platform —
+       lets in-page analytics / debug tools observe every call  */
+    try {
+      window.dispatchEvent(new CustomEvent(`swiftpal:${name}`, {
+        detail: { fn: name, args }
+      }));
+    } catch (e) { /* ignore */ }
+
+    console.log(`[SwiftPAL Bridge] ${PLATFORM}.${name}`, ...args);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     PUBLIC API
+     ═══════════════════════════════════════════════════════════════ */
+  return {
+
+    /** Detected platform — 'android' | 'ios' | 'web' | 'electron' */
+    platform: PLATFORM,
+
+    /**
+     * sendEvent(payload)
+     * Fire-and-forget — used by EventBus for all xAPI events.
+     * payload is serialised to JSON before dispatch.
+     */
+    sendEvent(payload) {
+      _call('sendEvent', [JSON.stringify(payload)]);
+    },
+
+    /**
+     * invoke(name, ...args)
+     * Generic fire-and-forget call to any native function by name.
+     * e.g. SwiftPAL.invoke('logError', 'Something went wrong')
+     */
+    invoke(name, ...args) {
+      _call(name, args);
+    },
+
+    /**
+     * query(name, timeout = 5000, ...args)
+     * Call a native function and await its async response.
+     * Each call gets a unique resolverId so parallel calls never collide.
+     *
+     * ANDROID IMPLEMENTATION:
+     *   @JavascriptInterface
+     *   fun getProgress(resolverId: String) {
+     *     val result = ...compute...
+     *     webView.post {
+     *       webView.evaluateJavascript(
+     *         "window.__swiftpalResolvers['$resolverId'] && " +
+     *         "window.__swiftpalResolvers['$resolverId']('$result')", null
+     *       )
+     *     }
+     *   }
+     *
+     * JS USAGE:
+     *   const progress = await SwiftPAL.query('getProgress');
+     *   const [prog, uid] = await Promise.all([
+     *     SwiftPAL.query('getProgress'),
+     *     SwiftPAL.query('getUserId'),
+     *   ]);
+     */
+    query(name, timeout = 5000, ...args) {
+      return new Promise((resolve, reject) => {
+        /* Unique id — timestamp + random suffix prevents collision
+           even when the same function is queried in parallel        */
+        const id = `${name}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+        /* Register resolver — Android calls back with this id */
+        window.__swiftpalResolvers[id] = (result) => {
+          clearTimeout(timer);
+          delete window.__swiftpalResolvers[id];
+          resolve(result);
+        };
+
+        /* Timeout guard — prevents hanging Promises if native never responds */
+        const timer = setTimeout(() => {
+          if (window.__swiftpalResolvers[id]) {
+            delete window.__swiftpalResolvers[id];
+            reject(new Error(`[SwiftPAL Bridge] query('${name}') timed out after ${timeout}ms`));
+          }
+        }, timeout);
+
+        /* Forward call with resolverId appended as last arg */
+        _call(name, [...args, id]);
+      });
+    }
+
+  };
+
+})();
+
+</script>
+  <!-- GLB models as classic scripts (they also load from file://); generated by `npm run models` -->
+  <script src="./models/string-inverter.glb.js"></script>
+  <script src="./models/electrical-assets.glb.js"></script>
+  <script src="./models/export-bench.glb.js"></script>
+  <script src="./models/panels-and-mounts.glb.js"></script>
+  <script src="./models/additional-hardware.glb.js"></script>
+  <script src="./models/junction-box.glb.js"></script>
+  <script src="./models/breaker-panel.glb.js"></script>
+  <script src="./models/electric-meter.glb.js"></script>
+  <script src="./models/disconnect-switch.glb.js"></script>
+  <script src="./models/vented-safety-helmet.glb.js"></script>
+  <script src="./models/steel-toe-work-boots.glb.js"></script>
+  <script src="./models/din-rail-breakers.glb.js"></script>
+  <script src="./models/fuse-box.glb.js"></script>
+  <script src="./models/conduit-and-fittings.glb.js"></script>
+</body>
+</html>

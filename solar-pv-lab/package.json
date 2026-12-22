@@ -1,0 +1,26 @@
+{
+  "name": "swiftee-solar-pv-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Swiftee Solar PV Lab - interactive 3D solar installation, generation and troubleshooting simulator (prototype)",
+  "scripts": {
+    "models": "node scripts/pack-models.mjs",
+    "predev": "node scripts/pack-models.mjs",
+    "dev": "vite --host",
+    "prebuild": "node scripts/pack-models.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "node --test test/*.test.js",
+    "serve": "node scripts/serve.mjs 8080",
+    "stall": "npm run build && node scripts/serve.mjs 8080"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-gujarati": "^5.1.0",
+    "@fontsource/poppins": "^5.3.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

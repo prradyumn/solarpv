@@ -1,0 +1,15 @@
+{
+ "pos": [
+  -13.8481,
+  13.7456,
+  22.1615
+ ],
+ "tgt": [
+  0.0,
+  1.0,
+  -0.0
+ ],
+ "fov": 34.0,
+ "pose": "wide",
+ "note": "intro v2. three.js world coords (Y up). Equals elevated(anchor.overview, 31*tan16/tan17, -32, 26), fov 34 (vertical) = js/scene.js poseOf(\"wide\"). Array tilt 22, azimuth 180 (south). Sun az 238.0 el 11.8 = 21 Dec 16:57 IST (screens.js hour 16.95)."
+}

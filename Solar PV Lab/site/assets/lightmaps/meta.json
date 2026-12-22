@@ -1,0 +1,28 @@
+{
+ "uv": 1,
+ "encoding": "webp sRGB (gamma 2.2) of L/scale",
+ "scale": 2.0,
+ "value": "Cycles diffuse INDIRECT light L (sun bounce + sky bounce, no direct, no albedo): outgoing = albedo * L",
+ "sun_strength_blender": 4.6,
+ "sky": {
+  "morning": "nishita",
+  "noon": "nishita",
+  "golden": "nishita"
+ },
+ "three_hint": "material.lightMap = tex (colorSpace SRGB, channel 1); lightMapIntensity = PI * scale * (sun.intensity / 4.6)",
+ "presets": {
+  "morning": {
+   "sun_az_deg": 100,
+   "sun_el_deg": 25
+  },
+  "noon": {
+   "sun_az_deg": 180,
+   "sun_el_deg": 65
+  },
+  "golden": {
+   "sun_az_deg": 255,
+   "sun_el_deg": 12
+  }
+ },
+ "ao": "site.roof/stair/tank also carry a preset-independent AO map in the glb (occlusionTexture, texCoord 1)"
+}

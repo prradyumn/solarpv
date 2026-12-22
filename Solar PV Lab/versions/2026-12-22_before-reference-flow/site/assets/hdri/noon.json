@@ -1,0 +1,13 @@
+{
+ "source": "Poly Haven (CC0): noon_kloofendal_43d_clear_puresky",
+ "license": "CC0",
+ "files": {
+  "2k": "noon_2k_rgbe.png",
+  "1k": "noon_1k_rgbe.png"
+ },
+ "encoding": "RGBE in PNG (RGB mantissa, A exponent+128)",
+ "sunU": 0.5996,
+ "sunV": 0.2598,
+ "peak": 71689.5234375,
+ "exposure": 1.0
+}
