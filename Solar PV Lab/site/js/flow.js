@@ -1,4 +1,4 @@
-// The lesson flow, matched to the reference prototype ("Swiftee Solar PV Lab", see source/reference/reference-flow.md):
+// The lesson flow, matched to the reference prototype (see source/reference/reference-flow.md):
 //   16 steps in 7 phases (Explore · Experiment · Configure · Install · Operate · Diagnose · Assess), in the order of the client review of
 //   24 Dec 2026: film s01 → roof dangers + PPE s02 → parts s03 → levels s04 → inside a module s05 → sunlight and heat s06 → tilt s07 →
 //   series / parallel s08 → 8-panel array s09 → install s00 → test and switch on s00t → shadow s10 → hot spot s11 → inverter s12 →
@@ -28,7 +28,7 @@ import { DEFAULT_TOPO, CRACK, topology, PVSystem } from '../engine/sim/system.js
 import { call } from '../engine/sim/physics.js';
 import { optionalJSON } from './env.js';
 import * as THREE from 'three';
-import { Swiftee } from './swiftee.js';
+import { makeApi } from './api.js';
 
 export const PHASES = ['explore', 'experiment', 'configure', 'install', 'operate', 'diagnose', 'assess'];
 export const COMPONENTS = ['module', 'mounting', 'combiner', 'dccable', 'protection', 'inverter', 'acdist', 'meter', 'earthing'];
@@ -171,10 +171,10 @@ export const DEMO = [
   { id: 'd1', instr: 'demo.1', controls: ['readoutsLite'],
     enter() { sc.setMode('site'); healthy(); X.setFlow(true, .8); sc.view('overview', 1500); },
     leave() { X.setFlow(false); },
-    action: { label: 'demo.1.btn', run() { swiftee.ask(swiftee.tl('gu', 'sw.chip.solar'), { forceLang: 'gu' }); progress(p => { p.tasks.demoAsked = true; }); } },
+    action: { label: 'demo.1.btn', run() { info('demo.t1', 'demo.solar'); say('demo.solar', t('demo.solar')); progress(p => { p.tasks.demoAsked = true; }); } },
     tasks: () => [{ label: 'demo.1.btn', done: !!F.progress.tasks.demoAsked }] },
   { id: 'd2', instr: 'demo.2', controls: ['explode', 'layers'], hero: true,
-    enter() { set({ swifteeOpen: false }); sc.setMode('hero'); sc.heroEnter(true); set({ explode: 1 }); heroLabels(); },
+    enter() { sc.setMode('hero'); sc.heroEnter(true); set({ explode: 1 }); heroLabels(); },
     leave() { sc.heroSway(false); sc.heroFocus(null); sc.heroGutter(null); set({ cellZoom: false }); sc.setMode('site'); },
     onPick(id) { if (!id.startsWith('layer:')) return false; selectLayer(id.split(':')[1]); return true; }, tasks: () => [] },
   { id: 'd3', instr: 'demo.3', controls: ['readoutsLite', 'tilt', 'azimuth'],
@@ -186,16 +186,17 @@ export const DEMO = [
     enter() { sc.setMode('site'); const st = tankShadeTime(); healthy({ month: st.month, day: st.day, hour: st.hour }); setOverlay('xray', true); sc.view('arrayClose', 1300); },
     leave() { setOverlay('xray', false); }, tasks: () => [] },
   { id: 'd6', instr: 'demo.6', controls: ['readoutsLite', 'mission'],
-    enter() { sc.setMode('site'); healthy(); startMission({ kind: 'demo', faults: ['openString'] }); sc.view('overview', 1300); swiftee.say('demo.6'); },
+    enter() { sc.setMode('site'); healthy(); startMission({ kind: 'demo', faults: ['openString'] }); sc.view('overview', 1300); },
     tasks: () => [{ label: 'm.task', done: !!(F.mission && F.mission.stage === 'done') }] },
   { id: 'd7', instr: 'demo.7', controls: ['readoutsLite', 'mission'], last: true,
-    enter() { X.setFlow(true, 1); sc.view('overview', 1500); swiftee.say('demo.done'); }, leave() { X.setFlow(false); set({ mission: null }); }, tasks: () => [] },
+    enter() { X.setFlow(true, 1); sc.view('overview', 1500); }, leave() { X.setFlow(false); set({ mission: null }); }, tasks: () => [] },
 ];
 
 // ===================================================================================================================================
 const list = () => (F.mode === 'demo' ? DEMO : STEPS);
 const cur = () => list()[F.idx];
-export const swiftee = new Swiftee({ get step() { return cur(); }, go: i => go(i), openCfu: id => openCfu(id), list });
+const lms = makeApi({ get step() { return cur(); }, go: i => go(i), list });
+if (typeof window !== 'undefined') window.SolarLab = lms;
 let hud = null;
 
 export function begin() {
@@ -249,12 +250,12 @@ export function replayStep() {                                         // start 
   go(F.idx);
 }
 export function playAgain() {
-  set({ progress: newProgress(), mission: null, missionResult: null, assessmentResult: null, messages: [], build: null, builds: {}, endScreen: null, reportOpen: false,
+  set({ progress: newProgress(), mission: null, missionResult: null, assessmentResult: null, build: null, builds: {}, endScreen: null, reportOpen: false,
     bench: { cables: [], sel: null, topo: { valid: false, code: 'empty' }, v: 0, i: 0, p: 0 }, roof: { cables: [], sel: null, topo: { valid: false, code: 'empty' } }, introShown: true });
   X.resetHazards(); F.entered = !!F.entered; go(0);
 }
 export function restartDemo() {
-  set({ progress: newProgress(), messages: [], mission: null, swifteeOpen: false, endScreen: null, build: null, builds: {} });
+  set({ progress: newProgress(), mission: null, endScreen: null, build: null, builds: {} });
   hideToast(); go(0);
 }
 const tasksDone = () => (cur().tasks ? cur().tasks() : []).every(x => x.done);
@@ -535,7 +536,7 @@ function playIntro() {
 
 // ===================================================================================================================================
 // HUD: identity (step title) · #panel task card (phase, instruction, tasks, detail, CFU, action) · #side readings + controls ·
-// dock (Previous · 6 phase dots · "Step n of 15" · Next / Check / Finish) · toast · thermal / X-ray legend · Swiftee drawer · end screens
+// dock (Previous · 6 phase dots · "Step n of 15" · Next / Check / Finish) · toast · thermal / X-ray legend · end screens
 let widgets = [], els = {};
 function buildHud() {
   hud = true;
@@ -545,8 +546,7 @@ function buildHud() {
   X.onPick(p => handlePick(p));
   onChange(update);
   lab.on(() => { widgets.forEach(w => { try { w.update(); } catch (e) { console.error(e); } }); tick(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') set({ info: null, swifteeOpen: false, reportOpen: false }); });
-  swiftee.mount($('#drawer'), $('#swb'));
+  addEventListener('keydown', e => { if (e.key === 'Escape') set({ info: null, reportOpen: false }); });
 }
 // live task checks that depend on the engine state
 function tick() {
@@ -620,7 +620,7 @@ function update() {
   renderCfu(); renderInfo(); syncMarks();
   els.lhint.hidden = !F.solo; if (F.solo) els.lhint.textContent = t('lbl.again');
   els.side.style.display = F.cfuOpen && CFUS[F.cfuOpen.id].type === 'order' ? 'none' : '';
-  legend(); renderEnd(); renderReport(); swiftee.render();
+  legend(); renderEnd(); renderReport();
   if (F.overlays.xray) xrayPaint();
 }
 
@@ -756,5 +756,5 @@ onChange(() => {
   if (s.id !== 'd6') F._demoAdv = false;
 });
 
-// public API for an LMS / Swiftee adapter (reference integration contract)
-export const api = () => swiftee.api;
+// public API for an LMS (reference integration contract)
+export const api = () => lms;

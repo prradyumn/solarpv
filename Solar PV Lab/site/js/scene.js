@@ -292,7 +292,7 @@ export function setThermal(on, temps = {}, range = null, tAir = 30) {
   if (on) for (const k in S.mc4) { const c = S.mc4[k], T = temps[k] ?? 35; c.meshes.forEach(m => { m.material = thermMat(tNorm(T)); }); }
   if (on) { scene.background = new THREE.Color(0x05001a); scene.fog = null; }
   else if (S.mode === 'site') { scene.fog = S.fogSite || scene.fog; if (S.sunAz != null) updateEnv(S.sunAz, S.sunEl, true); }
-  else scene.background = new THREE.Color(S.dark ? 0x030c29 : 0xfffdde);
+  else scene.background = HERO.bg;
   showSurround(!on && S.mode === 'site'); postThermal(on); wake();
 }
 // MC4 "brown / charred" plastic (loose connector fault, visible in the close-up)
@@ -407,14 +407,22 @@ function placeCompass() {
 const LAYERS = { 'hero.glass': 5, 'hero.eva_front': 4, 'hero.cells': 3, 'hero.eva_back': 2, 'hero.backsheet': 1, 'hero.frame': 0,
   'hero.jbox': -1.4, 'hero.jbox.lid': -2.1, 'hero.diode.1': -1.4, 'hero.diode.2': -1.4, 'hero.diode.3': -1.4,
   'hero.cable.pos': -1.4, 'hero.cable.neg': -1.4, 'hero.mc4.pos': -1.4, 'hero.mc4.neg': -1.4 };
-export const EXPLODE_STEP = .2;
+export const EXPLODE_STEP = .28;
 const GROUPS = { glass: ['hero.glass'], eva: ['hero.eva_front', 'hero.eva_back'], cells: ['hero.cells'], backsheet: ['hero.backsheet'], frame: ['hero.frame'],
   jbox: ['hero.jbox', 'hero.jbox.lid', 'hero.diode.1', 'hero.diode.2', 'hero.diode.3'], cables: ['hero.cable.pos', 'hero.cable.neg', 'hero.mc4.pos', 'hero.mc4.neg'] };
 const TOP = { glass: 5, eva: 4, cells: 3, backsheet: 1, frame: 0 };                     // sheet groups: picking one opens the stack above it
 const THICK = { 'hero.glass': 1.6, 'hero.eva_front': 7, 'hero.eva_back': 7, 'hero.backsheet': 6 };
 const SHEET_ORDER = { 'hero.eva_back': 1, 'hero.eva_front': 2, 'hero.glass': 3 };
-const HERO_VIEW = { tgt: new THREE.Vector3(.04, .3, 0), d: 4.35, az: 14, el: 26 };
-const FLOOR_Y = -.66, BG = 0x03060f, DIM = .3, OPEN = .24;
+const HERO_VIEW = { tgt: new THREE.Vector3(-.13, .4, 0), d: 4, az: 14, el: 29 };
+const FLOOR_Y = -.9, OPEN = .24;
+// the stage follows the page theme: a navy studio, or a light one. dim = how far the parts that are not chosen step back; line / pick =
+// the outline of each sheet (a clear film has no other visible border), normal and chosen; glass / eva = [body colour, opacity, edge];
+// evaTop = [colour, opacity] of the EVA sheet that lies over the cells (kept clear, so the cells show without zooming); cell = [tint, reflection]
+const STAGE = {
+  dark: { bg: 0x050b1c, pool: 0x1d3a7a, shade: .4, hemi: .25, dim: .5, line: 0x9fc4ff, pick: 0x22e4ff, glass: [0xbfeee0, .07, 0x5fe0b4], eva: [0xf3f6f1, .12, 0xf2f4ee], spec: 1, evaTop: [0xf3f6f1, .12], cell: [0xffffff, .85], veil: '#02040a' },
+  light: { bg: 0x9cc6e8, pool: 0xb2d6f2, shade: .2, hemi: 1.5, dim: .8, line: 0x2c4a6b, pick: 0x007f96, glass: [0x2fa593, .5, 0x1f8a6c], eva: [0xf6d58c, .55, 0xcfa24a], spec: .22, evaTop: [0xdfe9f2, .1], cell: [0xaab4d6, .3], veil: '#bccfdc' }
+};
+const stage = () => STAGE[S.dark === false ? 'light' : 'dark'];
 
 function setupHero() {
   heroRoot.updateMatrixWorld(true);
@@ -438,8 +446,32 @@ function setupHero() {
       list.push({ m: mt, sheet, glow: LAYERS[n] < 0 && 'emissive' in mt, c0: mt.color.clone(), e0: mt.envMapIntensity, o0: mt.opacity, boost: mt.userData.boost || 1 });
     });
   }
-  applyHero();
+  heroOutlines(); heroTheme(); applyHero();
   S.studioEnv = new THREE.PMREMGenerator(renderer).fromScene(studioScene(), .012).texture;
+}
+// a slim border round every sheet, in the module's own frame; it travels with its sheet (applyHero) and is never picked
+function heroOutlines() {
+  HERO.lines = {};
+  for (const n of ['hero.glass', 'hero.eva_front', 'hero.eva_back', 'hero.backsheet']) {
+    const b = HERO.box[n]; if (!b) continue;
+    const g = new THREE.Group(), w = .007, m = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+    const X0 = b.max.x - b.min.x, Z0 = b.max.z - b.min.z, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+    [[X0, w, cx, b.min.z], [X0, w, cx, b.max.z], [w, Z0, b.min.x, cz], [w, Z0, b.max.x, cz]].forEach(([x, z, px, pz]) => {
+      const e = new THREE.Mesh(new THREE.BoxGeometry(x, w, z), m); e.position.set(px, HERO.yc[n], pz); e.raycast = () => {}; e.renderOrder = (SHEET_ORDER[n] || 0) + .5; g.add(e);
+    });
+    heroRoot.add(g); HERO.lines[n] = { g, m };
+  }
+}
+// colours of the stage and of the clear sheets for the current theme
+function heroTheme() {
+  if (!HERO.lines) return;
+  const T = stage(), u = HERO.floor.material.uniforms;
+  HERO.bg.set(T.bg); u.cIn.value.set(T.pool); u.shA.value = T.shade;
+  for (const [n, c] of [['hero.glass', T.glass], ['hero.eva_front', [...T.evaTop, T.eva[2]]], ['hero.eva_back', T.eva]]) for (const r of HERO.mats[n] || []) { r.m.color.set(c[0]); r.o0 = c[1]; r.m.userData.sheet.uEdgeCol.value.set(c[2]); }
+  for (const r of HERO.mats['hero.cells'] || []) if (HERO.cells && r.m === HERO.cells.mesh.material) { r.c0.set(T.cell[0]); r.e0 = T.cell[1]; }   // light stage: deep blue-black cells, no grey sheen
+  if (S.veil) S.veil.style.background = T.veil;
+  if (S.mode === 'hero') { hemi.intensity = T.hemi; if (!S.thermal) scene.background = HERO.bg; postProfile('hero', S.dark === false); }
+  heroFocus(HERO.focus || null, true);
 }
 // keep a material's output below a ceiling: a sub-pixel glint far brighter than white survives multisampling and twinkles as it moves
 function boundHDR(m, max = 1.7) {
@@ -505,15 +537,15 @@ function sheetMaterial({ color, opacity, roughness, ior, env, edgeA, edgeCol, bo
 function heroMaterials() {
   const an = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   const set = (n, f) => { const o = node(n); o && o.traverse(m => { if (m.isMesh) m.material = f(m.material); }); };
-  set('hero.glass', () => sheetMaterial({ color: 0xeef8f4, opacity: .018, roughness: .05, ior: 1.52, env: 1, edgeA: .8, edgeCol: 0x4fc49c, boost: 3.5 }));   // clear: it shows by its reflection and its green edge
-  ['hero.eva_front', 'hero.eva_back'].forEach(n => set(n, () => sheetMaterial({ color: 0xf3f6f1, opacity: .04, roughness: .4, ior: 1.48, env: .32, edgeA: .86, edgeCol: 0xf2f4ee, boost: 3.6 })));
+  set('hero.glass', () => sheetMaterial({ color: 0xeef8f4, opacity: .07, roughness: .05, ior: 1.52, env: 1, edgeA: .8, edgeCol: 0x4fc49c, boost: 2 }));   // clear: it shows by its reflection and its green edge
+  ['hero.eva_front', 'hero.eva_back'].forEach(n => set(n, () => sheetMaterial({ color: 0xf3f6f1, opacity: .12, roughness: .4, ior: 1.48, env: .32, edgeA: .86, edgeCol: 0xf2f4ee, boost: 1.8 })));
   set('hero.backsheet', m => { const b = new THREE.MeshStandardMaterial({ color: 0xf2f2ef, roughness: .86, metalness: 0, envMapIntensity: .7 }); if (m && m.map) { b.map = m.map; b.map.anisotropy = an; b.map.needsUpdate = true; } return b; });
   set('hero.frame', m => { const f = (m && m.isMeshStandardMaterial) ? m : new THREE.MeshStandardMaterial(); f.color = new THREE.Color(0xd6dade); f.metalness = 1; f.roughness = .42; f.envMapIntensity = 1.2; if (f.normalScale) f.normalScale.set(.3, .3); return f; });
 }
 // the stage: a pool of light on the floor that fades into the backdrop (no horizon line), a soft contact shadow under the stack,
 // a key light (half of it casts the shadow, so layer-on-layer shadows stay grey, never black), a cool rim and a fill
 function heroStage() {
-  const st = S.heroStage, bg = new THREE.Color(BG);
+  const st = S.heroStage, bg = new THREE.Color(stage().bg);
   HERO.bg = bg;
   const floor = new THREE.Mesh(planeXZ(70, 70), new THREE.ShaderMaterial({
     uniforms: { cIn: { value: new THREE.Color(0x13285c) }, cOut: { value: bg }, r0: { value: .3 }, r1: { value: 7 }, sh: { value: new THREE.Vector2(1.0, .46) }, shA: { value: .4 } },
@@ -527,7 +559,7 @@ function heroStage() {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
-  floor.position.y = FLOOR_Y; floor.name = 'hero.floor'; st.add(floor);
+  floor.position.y = FLOOR_Y; floor.name = 'hero.floor'; st.add(floor); HERO.floor = floor;
   const c = HERO_VIEW.tgt, dir = (col, i, x, y, z) => { const l = new THREE.DirectionalLight(col, i); l.position.set(c.x + x, c.y + y, c.z + z); l.target.position.copy(c); st.add(l, l.target); return l; };
   const key = dir(0xfff3e4, 1.9, -3.2, 6.5, 3.6), keyB = dir(0xfff3e4, 1.2, -3.2, 6.5, 3.6), rim = dir(0xa9cdff, 1.5, 2.6, 5.6, -5), fill = dir(0xdfe8ff, .5, 5, 2.2, 5);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.autoUpdate = false;        // redrawn only when a part moves (applyHero)
@@ -562,16 +594,17 @@ function heroOffset(n, k, lift, v) {
   else if (/diode/.test(n)) { v.z -= .2 * k; v.y -= .06 * k; }     // the diodes come out of the box, toward the end of the module
   return v;
 }
-const _o = new THREE.Vector3();
+const _o = new THREE.Vector3(), _pick = new THREE.Color();
 // positions + materials from the animated state (HERO.k explode 0..1, .lift, .dim, .sel per part)
 function applyHero() {
   if (S.studio) S.studio.key.shadow.needsUpdate = true;
   for (const n in HERO.parts) {
     const o = HERO.parts[n], k = HERO.k[n], s = 1 + ((THICK[n] || 1) - 1) * k;
     o.position.copy(HERO.base[n]).add(heroOffset(n, k, HERO.lift[n], _o)); o.position.y -= HERO.yc[n] * (s - 1); o.scale.y = s;
-    const d = HERO.dim[n], sel = HERO.sel[n];
+    const d = HERO.dim[n], sel = HERO.sel[n], ln = HERO.lines && HERO.lines[n];
+    if (ln) { const T = stage(); heroOffset(n, k, HERO.lift[n], ln.g.position); ln.m.color.set(T.line).lerp(_pick.set(T.pick), sel); ln.m.opacity = Math.min(1, k * 1.5) * (.35 + .5 * d + .15 * sel); ln.g.visible = k > .02; }
     for (const r of HERO.mats[n] || []) {
-      if (r.sheet) { r.m.opacity = Math.min(1, r.o0 * (.3 + .7 * d) * (1 + sel * (r.boost - 1))); r.m.userData.sheet.uSpec.value = (.25 + .75 * d) * (1 + .35 * sel); }
+      if (r.sheet) { r.m.opacity = Math.min(1, (.02 + (r.o0 - .02) * k) * (.3 + .7 * d) * (1 + sel * (r.boost - 1))); r.m.userData.sheet.uSpec.value = stage().spec * (.25 + .75 * d) * (1 + .35 * sel); }
       else { r.m.color.copy(r.c0).multiplyScalar(d); r.m.envMapIntensity = r.e0 * d; if (r.glow) r.m.emissive.setRGB(.012 * sel, .02 * sel, .036 * sel); }   // parts under the frame: a faint lift when chosen
     }
   }
@@ -620,7 +653,7 @@ export function heroFocus(id, snap = false) {
   const g = GROUPS[id] || null, top = id in TOP ? TOP[id] : null;
   for (const n in HERO.parts) {
     const on = !!g && g.includes(n);
-    HERO.selTo[n] = on ? 1 : 0; HERO.dimTo[n] = !g || on ? 1 : DIM; HERO.liftTo[n] = top != null && LAYERS[n] > top ? OPEN : 0;
+    HERO.selTo[n] = on ? 1 : 0; HERO.dimTo[n] = !g || on ? 1 : stage().dim; HERO.liftTo[n] = top != null && LAYERS[n] > top ? OPEN : 0;
     if (snap) { HERO.sel[n] = HERO.selTo[n]; HERO.dim[n] = HERO.dimTo[n]; HERO.lift[n] = HERO.liftTo[n]; }
   }
   HERO.focus = g ? id : null; if (snap) applyHero(); wake(1500);
@@ -734,13 +767,13 @@ function stageState(mode) {
   showSurround(!hero); grid.visible = false;                               // V2: real sky on the roof, dark studio for the hero
   if (hero) {
     if (!S.fogSite && scene.fog) S.fogSite = scene.fog;
-    sunLight.visible = false; hemi.intensity = .05; renderer.toneMappingExposure = 1;
+    sunLight.visible = false; hemi.intensity = stage().hemi; renderer.toneMappingExposure = 1;
     scene.environment = S.studioEnv; ENV.key = '';                          // softbox studio reflections (re-picked when back on the roof)
     scene.background = HERO.bg; scene.fog = null; sunBall.visible = false;
   } else scene.fog = S.fogSite || (S.fogSite = scene.fog || new THREE.FogExp2(0xbfcad4, .0032));
   if (S.studio) { Object.values(S.studio).forEach(l => { l.visible = hero; }); S.studio.key.shadow.needsUpdate = true; }
   camera.near = hero ? .4 : .25; camera.far = hero ? 200 : 900; camera.updateProjectionMatrix();   // tighter depth range on the stage
-  postProfile(hero ? 'hero' : 'site');
+  postProfile(hero ? 'hero' : 'site', S.dark === false);
 }
 export function setMode(mode) {
   const changed = S.mode !== mode;
@@ -752,7 +785,7 @@ export function setMode(mode) {
 }
 // a change of stage is a cut through black: the new stage fades in once it has really been drawn (never a half-built frame)
 function cutIn() {
-  if (!S.veil) { const d = S.veil = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#02040a;pointer-events:none;opacity:0'; renderer.domElement.insertAdjacentElement('afterend', d); }
+  if (!S.veil) { const d = S.veil = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:' + stage().veil + ';pointer-events:none;opacity:0'; renderer.domElement.insertAdjacentElement('afterend', d); }
   S.veil.style.transition = 'none'; S.veil.style.opacity = '1'; S.cut = 2;
   clearTimeout(S.cutT); S.cutT = setTimeout(cutDone, 600);                  // never stay dark if the loop is asleep
 }
@@ -992,7 +1025,7 @@ function resize() { wake(); renderer.setSize(innerWidth, innerHeight, false); ca
 
 // ---- theme ------------------------------------------------------------------------------------------------------------------------
 export function setTheme(dark) {
-  S.dark = dark; if (!grid) return;
+  S.dark = dark; if (!grid) return; heroTheme();
   const c = new THREE.Color(dark ? 0x2f4fa8 : 0xd8cc98), col = grid.geometry.attributes.color;
   for (let i = 0; i < col.count; i++) col.setXYZ(i, c.r, c.g, c.b);
   col.needsUpdate = true; grid.material.opacity = dark ? .42 : .55;

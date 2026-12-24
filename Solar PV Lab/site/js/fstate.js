@@ -16,7 +16,7 @@ export const F = {
   bench: { cables: [], sel: null, topo: { valid: false, code: 'empty' }, v: 0, i: 0, p: 0 },
   roof: { cables: [], sel: null, topo: { valid: false, code: 'empty' } },
   site: 'A', solo: null, wireGuide: false, explode: 0, cellZoom: false, hintsReduced: false,
-  swifteeOpen: false, messages: [], narration: true,
+  narration: true,
   roofOk() { const tp = F.roof.topo; return !!(tp.valid && tp.series === 4 && tp.parallel === 2 && F.invRunning); },
   invRunning: false,
 };

@@ -997,7 +997,7 @@ canvas.lcd { display: block; width: 100%; height: auto; border-radius: 10px; bor
 
 /* =====================================================================================================================================
    Lesson flow (reference flow s00–s14): task card #panel.flow (left) · readings + controls #side (right) · dock · toast · legend ·
-   Swiftee drawer · end screens. Same tokens, glass surfaces and type as the rest of the app.
+   end screens. Same tokens, glass surfaces and type as the rest of the app.
    ===================================================================================================================================== */
 #panel.flow { top: 128px; max-height: calc(100dvh - 128px - 96px); padding: 18px 20px 18px; }
 #panel.flow .eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
@@ -1013,8 +1013,8 @@ canvas.lcd { display: block; width: 100%; height: auto; border-radius: 10px; bor
 #panel.flow .detail h4 { font-size: 15px; font-weight: 600; margin: 0 0 4px; color: var(--text); }
 #panel.flow .detail p { font-size: 13px; line-height: 1.6; margin: 0; }
 #panel.flow .detail p.note { margin-top: 6px; color: var(--cta); font-size: 12px; }
-#panel.flow .x, .drawer .x, .qs-card .x { position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
-#panel.flow .x:hover, .drawer .x:hover, .qs-card .x:hover { color: var(--text); border-color: var(--text); }
+#panel.flow .x, .qs-card .x { position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+#panel.flow .x:hover, .qs-card .x:hover { color: var(--text); border-color: var(--text); }
 #panel.flow .xs-wrap { margin: 6px 0 8px; color: var(--muted); } #panel.flow .xs { width: 100%; height: auto; display: block; }
 #panel.flow .actions .btn.go { background: var(--cta); color: var(--cta-ink); }
 /* check for understanding */
@@ -1032,7 +1032,7 @@ canvas.lcd { display: block; width: 100%; height: auto; border-radius: 10px; bor
 .order .slot.filled { border-style: solid; border-color: var(--accent); color: var(--text); background: var(--surface-2); }
 .num-row { display: flex; gap: 8px; } .num-row input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 15px; }
 .num-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-/* chips + small buttons shared by the panel, the side column and the drawer */
+/* chips + small buttons shared by the panel and the side column */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { min-height: 34px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background .15s, border-color .15s; }
 .chip.small { min-height: 30px; padding: 4px 10px; font-size: 12px; }
@@ -1096,7 +1096,7 @@ canvas.lcd { display: block; width: 100%; height: auto; border-radius: 10px; bor
 .swbtn i { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border-strong); font-style: normal; font-size: 10px; line-height: 14px; }
 .swbtn.on { border-color: var(--ok); background: var(--ok-soft); } .swbtn.on i { background: var(--ok); border-color: var(--ok); color: #fff; }
 
-/* toast, legend, Swiftee drawer */
+/* toast, legend */
 #toast { position: fixed; top: 84px; left: 50%; translate: -50% 0; z-index: 40; max-width: min(520px, calc(100vw - 760px)); min-width: 260px; padding: 10px 16px; border-radius: 12px; font-size: 13px; line-height: 1.5; color: var(--text);
   background: var(--surface-strong); border: 1px solid var(--ok); box-shadow: var(--shadow); animation: rise .25s ease both; cursor: pointer; }
 #toast.hint { border-color: var(--cta); } #toast.warn { border-color: var(--no); }
@@ -1104,14 +1104,6 @@ canvas.lcd { display: block; width: 100%; height: auto; border-radius: 10px; bor
 .legend-bar { width: 220px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgb(5,0,26), rgb(64,0,115) 20%, rgb(179,13,107) 45%, rgb(242,89,13) 65%, rgb(255,199,26) 85%, rgb(255,255,235)); }
 .legend-lbl { display: flex; justify-content: space-between; margin: 3px 0 2px; color: var(--text); font-weight: 600; }
 .legend .sw3 { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--text); font-weight: 600; margin-bottom: 2px; } .legend .sw3 i.byp { width: 14px; height: 14px; border-radius: 3px; background: #22e4ff; }
-.drawer { position: fixed; right: var(--gutter); top: 80px; bottom: 84px; z-index: 20; width: min(360px, calc(100vw - 40px)); display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--radius);
-  background: var(--surface-strong); border: 1px solid var(--border-strong); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--text); animation: sheet .3s ease both; }
-.drawer-head { display: flex; align-items: center; justify-content: space-between; padding-right: 30px; } .drawer-head b { font-size: 15px; } .drawer .x { top: 12px; right: 12px; }
-.sw-msgs { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
-.msg { max-width: 88%; padding: 8px 12px; border-radius: 14px; font-size: 13px; line-height: 1.55; }
-.msg.swiftee { align-self: flex-start; background: var(--surface-3); border-bottom-left-radius: 4px; } .msg.user { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
-.sw-chips { max-height: 112px; overflow-y: auto; } .sw-form { display: flex; gap: 6px; } .sw-form input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; }
-#tl #swb.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 /* end screens + report */
 .qs-stars.three { font-size: 52px; gap: 14px; }
 .qs-lead { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 6px 0 0; }

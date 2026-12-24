@@ -107,12 +107,12 @@ function build() {
   POST.ft = { n: 0, sum: 0, last: 0 };
 }
 // thermal camera view: no grade / AO / bloom / DoF on the false colours
-let thermal = false, dofFocus = 0, profile = 'site';
+let thermal = false, dofFocus = 0, profile = 'site', lightStage = false;
 export function postThermal(on) { thermal = !!on; applyMode(); }
 export function setDof(focus) { dofFocus = focus || 0; applyMode(); }
 // 'site' = the rooftop (full chain) · 'hero' = the studio stage: multisampled scene, no screen-space AO (it halos between the sheets),
 // no depth of field (it pops on and off and smears thin edges), no moving grain (it flickers on a dark stage), softer bloom
-export function postProfile(p) { profile = p === 'hero' ? 'hero' : 'site'; applyMode(); }
+export function postProfile(p, light = false) { profile = p === 'hero' ? 'hero' : 'site'; lightStage = light && profile === 'hero'; applyMode(); }   // light stage: no dark corners
 function applyMode() {
   const P = POST.passes, hero = profile === 'hero';
   if (P.msaa) { P.msaa.enabled = hero; P.render.enabled = !hero; }
@@ -120,7 +120,7 @@ function applyMode() {
   if (P.bloom) { P.bloom.enabled = !thermal; P.bloom.strength = hero ? .16 : .28; P.bloom.threshold = hero ? 1.05 : 1.15; }
   if (P.lut) P.lut.enabled = !thermal;
   if (P.dof) { P.dof.enabled = !thermal && !hero && dofFocus > 0; if (dofFocus > 0) P.dof.uniforms.focus.value = dofFocus; }
-  if (P.finish) P.finish.uniforms.grain.value = hero ? 0 : .028;
+  if (P.finish) { P.finish.uniforms.grain.value = hero ? 0 : .028; P.finish.uniforms.vig.value = lightStage ? 0 : .22; }
   if (P.smaa) P.smaa.enabled = !hero;                        // the stage is multisampled; morphological AA on top makes thin lines shimmer
 }
 export function resizePost() {

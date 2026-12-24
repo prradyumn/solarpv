@@ -167,12 +167,12 @@
   "tour.panel": "en/tour.panel.opus",
   "tour.side": "en/tour.side.opus",
   "tour.dock": "en/tour.dock.opus",
-  "tour.swiftee": "en/tour.swiftee.opus",
   "tLang": "en/tLang.opus",
   "tTheme": "en/tTheme.opus",
   "tFs": "en/tFs.opus",
   "tReplay": "en/tReplay.opus",
-  "tExplore": "en/tExplore.opus"
+  "tExplore": "en/tExplore.opus",
+  "demo.solar": "en/demo.solar.opus"
  },
  "hi": {},
  "gu": {
@@ -343,12 +343,12 @@
   "tour.panel": "gu/tour.panel.opus",
   "tour.side": "gu/tour.side.opus",
   "tour.dock": "gu/tour.dock.opus",
-  "tour.swiftee": "gu/tour.swiftee.opus",
   "tLang": "gu/tLang.opus",
   "tTheme": "gu/tTheme.opus",
   "tFs": "gu/tFs.opus",
   "tReplay": "gu/tReplay.opus",
-  "tExplore": "gu/tExplore.opus"
+  "tExplore": "gu/tExplore.opus",
+  "demo.solar": "gu/demo.solar.opus"
  },
  "mr": {},
  "tl": {},

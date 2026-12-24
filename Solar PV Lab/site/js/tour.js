@@ -17,11 +17,10 @@ const gestures = () => '<div class="controls">'
 const STEPS = [
   { target: null, voice: () => 'tWelcome', title: () => t('tWelcome'), body: () => t('tWelcomeB') },
   { target: '#c', shape: 'full', voice: () => 'tExplore', title: () => t('tExplore'), html: gestures },
-  // the lesson's own layout (reference tour): task card, readings column, step dock, assistant
+  // the lesson's own layout (reference tour): task card, readings column, step dock
   { target: '#panel', voice: () => 'tour.panel', title: () => t('tour.panel'), body: () => t('tour.panelB') },
   { target: '#side', voice: () => 'tour.side', title: () => t('tour.side'), body: () => t('tour.sideB') },
   { target: '#bl', voice: () => 'tour.dock', title: () => t('tour.dock'), body: () => t('tour.dockB') },
-  { target: '#swb', voice: () => 'tour.swiftee', title: () => t('tour.swiftee'), body: () => t('tour.swifteeB') },
   { target: '#langb', voice: () => 'tLang', title: () => t('tLang'), body: () => t('tLangB') },
   { target: '#theme', voice: () => 'tTheme', title: () => t('tTheme'), body: () => t('tThemeB') },
   { target: '#fs', voice: () => isFullscreen() ? 'tNormal' : 'tFs', title: () => isFullscreen() ? t('tNormal') : t('tFs'),
