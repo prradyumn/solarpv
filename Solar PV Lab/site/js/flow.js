@@ -337,7 +337,7 @@ export function wearPpe(id) {
 const nextHazard = () => HAZARDS.find(z => !F.progress.hazards.includes(z));
 function safetyMarks(wait = false) {
   if (!ppeOn()) { const nx = X.PPE.find(p => !F.progress.ppe.includes(p));
-    set({ marks: X.PPE.filter(p => !F.progress.ppe.includes(p)).map(p => ({ id: 'ppe:' + p, name: p === nx ? ['lb.tap', { n: t('ppe.' + p) }] : ['ppe.' + p], pos: () => X.X.ppe[p].getWorldPosition(new THREE.Vector3()), now: p === nx, pick: 'ppe:' + p })) }); return; }
+    set({ marks: X.PPE.filter(p => !F.progress.ppe.includes(p)).map(p => ({ id: 'ppe:' + p, name: p === nx ? ['lb.tap', { key: 'ppe.' + p }] : ['ppe.' + p], pos: () => X.X.ppe[p].getWorldPosition(new THREE.Vector3()), now: p === nx, pick: 'ppe:' + p })) }); return; }
   const nx = wait ? null : nextHazard();
   set({ marks: HAZARDS.filter(z => z === nx || F.progress.hazards.includes(z)).map(z => ({ id: 'hz:' + z, name: z === nx ? ['lb.danger'] : ['hazard.' + z], pos: () => X.X.markers[z].position, now: z === nx, done: z !== nx, pick: 'hazard:' + z })) });
 }
@@ -485,7 +485,7 @@ function syncMarks() {
   if (markL) { markL.destroy(); sc.onFrame.fns.delete(markL.fn); markL = null; }
   M.forEach(m => { const id = m.on || m.pick || (m.done && 'build:' + m.id); if (id && !m.stuck) { const seed = m.pos; m.pos = sc.stickTo(() => X.meshesFor(id), () => seed()); m.stuck = true; } });   // the dot sits on the part itself
   const now = M.find(m => m.now); X.pointAt(now ? now.pos : null); if (!M.length) return;
-  markL = new Labels($('#labels'), M.map(m => ({ id: m.id.replace(/\W/g, '_'), text: m.text || tf(m.name[0], m.name[1]), pos: Object.defineProperty(() => m.pos() || new THREE.Vector3(0, -99, 0), 'hidden', { get: () => m.pos.hidden }), always: !!m.now, lift: m.now ? 142 : m.lift || 46 })),
+  markL = new Labels($('#labels'), M.map(m => ({ id: m.id.replace(/\W/g, '_'), text: m.text || tf(m.name[0], m.name[1] && m.name[1].key ? { n: t(m.name[1].key) } : m.name[1]), pos: Object.defineProperty(() => m.pos() || new THREE.Vector3(0, -99, 0), 'hidden', { get: () => m.pos.hidden }), always: !!m.now, lift: m.now ? 142 : m.lift || 46 })),
     { keepOut, onClick: id => { const m = M.find(x => x.id.replace(/\W/g, '_') === id); if (m && m.pick) handlePick(m.pick); } });
   M.forEach((m, i) => { const l = markL.items[i]; l.el.classList.toggle('done', !!m.done); if (m.now) { l.el.classList.add('highlight'); markL.setLineColor(l, true); } if (!m.pick) l.el.classList.add('static'); });
   const L = markL; L.fn = () => L.update(); sc.onFrame.fns.add(L.fn); sc.wake(600);

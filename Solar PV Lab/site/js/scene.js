@@ -899,7 +899,7 @@ export function stickTo(objs, seed) {
   const world = () => a.o.localToWorld(_sv.copy(a.p));
   const facing = () => { const p = world(); _sn.copy(a.n).applyNormalMatrix(_sm.getNormalMatrix(a.o.matrixWorld)); return _sn.dot(_n.copy(camera.position).sub(p)) > 0; };
   // is something solid of the rooftop (panels, stair room, tank, roof walls) between the viewer and this point? The label's own part does not count.
-  let own = [], hid = false, seen = 0, ct = -1e9;
+  let own = [], hid = false, seen = 0, ct = -1e9; const eye = new THREE.Vector3();
   const covered = p => {
     const P = []; for (const n of BLOCKERS) { const m = node(n); if (m && shown(m)) P.push(m); }
     _sr.set(camera.position, p.clone().sub(camera.position).normalize()); _sr.far = Math.max(.1, p.distanceTo(camera.position) - .05);
@@ -927,6 +927,7 @@ export function stickTo(objs, seed) {
   };
   const pos = () => {
     const ok = a && a.o.parent && shown(a.o), now = performance.now(); let turned = !ok || !facing();
+    if (eye.distanceToSquared(camera.position) > 1e-6) { eye.copy(camera.position); wake(900); }        // keep drawing until the answer for this view has settled
     if (!turned && now - ct > 140) {                                      // two equal answers in a row, so a label never flickers at an edge
       ct = now; const c = covered(world().clone()); seen = c === hid ? 0 : seen + 1; if (seen >= 2) { hid = c; seen = 0; }
     }

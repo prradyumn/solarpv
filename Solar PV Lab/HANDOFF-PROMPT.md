@@ -94,7 +94,7 @@ This scene was rebuilt to remove glitching and flicker. Any change must keep all
 ## Rules added by the client review of 24 Dec 2026
 - **Next always works.** An unfinished step shows it as an outline; a finished step fills it and asks its question first.
 - **Every tap has one clear target:** `F.marks` (one entry `now: true`) gives the label, the bouncing arrow and the close camera view.
-- **Label dots sit on the part:** `sc.stickTo(meshes, seed)` keeps a surface point in the part's own space. Do not use free-floating points.
+- **Label dots sit on the part:** `sc.stickTo(meshes, seed)` keeps a surface point in the part's own space. Do not use free-floating points. When the part is covered by the panels, stair room, tank or roof walls, `.hidden` is true and the label goes with it; only the present tap target stays visible.
 - **Steady camera in the install step:** the camera moves only when the view key changes (`VIEWS` in `build.js`).
 - **Wiring is locked while a question is open**, except for the hands-on question 07.
 - **"Resolved" is said only when output meets what the present weather allows** (`expectedWeather()` in the engine).
