@@ -3,7 +3,10 @@
   "private": true,
   "description": "Solar PV Installation & Troubleshooting: 3D ITI simulation (ConveGenius, Vibrant Gujarat)",
   "scripts": {
-    "start": "npx serve site -l 8000",
+    "start": "serve site -l 8000",
     "test:physics": "node source/tests/physics.test.mjs"
+  },
+  "devDependencies": {
+    "serve": "^14.2.8"
   }
 }

@@ -176,6 +176,17 @@ export class PVSystem {
     this.dayCache.set(key, r); return r;
   }
 
+  // what a healthy system gives in the weather there is right now: thick cloud and a hot still day stay in, everything repairable is out.
+  // This is the number a repaired system is compared with (clear-sky expectedNow() would call a healthy system on a cloudy day 'low').
+  expectedWeather() {
+    const i = this.inp, wx = [...this.faultSet()].filter(f => f === 'cloud' || f === 'highTemp').sort(); if (!wx.length) return this.expectedNow();
+    const key = ['ew', i.month, i.day, i.hour.toFixed(2), wx].join('|'); if (this.dayCache.has(key)) return this.dayCache.get(key);
+    const tmp = new PVSystem(); Object.assign(tmp.inp, { month: i.month, day: i.day, hour: i.hour, tilt: 23, az: 180, faults: wx });
+    tmp.energyToday = () => ({ day: 0, expected: 0, actual: 0 });
+    const o = tmp.update(true), r = { pDC: o.pDC, pAC: o.pAC, poa: o.poa.poaGlobal };
+    this.dayCache.set(key, r); return r;
+  }
+
   // full-day clear-sky energy for this date / orientation (fast datasheet model), scaled by the active faults, and how much of it
   // has been produced up to the current hour.
   energyToday() {

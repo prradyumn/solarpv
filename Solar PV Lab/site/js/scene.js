@@ -106,8 +106,8 @@ export async function init() {
   const cellMap = cellTexture(renderer.capabilities.getMaxAnisotropy());
   const mats = standardMats(cellMap); S.mats = mats;
   const loader = stub ? null : await makeLoader();
-  siteRoot = (loader && await tryLoad(loader, 'assets/models/site.glb.json')) || buildSite(mats);
-  heroRoot = (loader && await tryLoad(loader, 'assets/models/module_hero.glb.json')) || buildHero(mats);
+  siteRoot = (loader && await tryLoad(loader, 'assets/models/site.glb')) || buildSite(mats);
+  heroRoot = (loader && await tryLoad(loader, 'assets/models/module_hero.glb')) || buildHero(mats);
   S.siteFromGLB = !!siteRoot.userData.__glb; scene.add(siteRoot);
   const heroStage = new THREE.Group(); heroStage.name = 'heroStage'; heroStage.add(heroRoot); heroStage.position.set(0, 0, 0); heroStage.visible = false; scene.add(heroStage);
   heroRoot.rotation.y = -Math.PI / 2;                                        // long side across the screen, junction-box end on the right (label side)
@@ -813,21 +813,32 @@ export function rayFrom(cx, cy) {
 // module size of the cell area (metres) along u / v
 export function moduleCellSize(m) { const md = MODS[m]; if (!md) return [MOD.w, MOD.l]; const s = scaleOf(md.cells); return [md.frame.U.length() * s, md.frame.V.length() * s]; }
 
+// Zoom in on one thing and keep it there: the thing is the centre of every rotation and zoom, so it can never leave the picture.
+// v: { at: [x, y, z], d, az, el, fov, wall } - wall = the side (degrees) a wall-mounted part faces: the view cannot swing behind the wall
+const freeOrbit = () => { controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity; };
+export function focusOn(v, ms = 1100) {
+  const c = v.at.isVector3 ? v.at.clone() : new THREE.Vector3(...v.at);
+  setLimits(v.d * .45, v.d * (v.d > 9 ? 1.5 : 2.2));
+  flyTo(elevated(c, v.d, v.az, v.el), c, ms, v.fov || 30, 0);
+  if (v.wall != null) S.tween.done = () => { controls.minAzimuthAngle = (v.wall - 62) * D2R; controls.maxAzimuthAngle = (v.wall + 62) * D2R; };
+}
 // ---- camera ------------------------------------------------------------------------------------------------------------------------
 export function flyTo(pos, tgt, ms = 1000, fov = null, dof = 0) {
+  freeOrbit();
   wake(ms + 1200); setDof(0);
   S.tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos.clone(), t1: tgt.clone(), f0: camera.fov, f1: fov || camera.fov, s: performance.now(), ms, dof };
 }
 // a cinematic move through several key poses: Catmull-Rom splines for position and target, smootherstep timing, fov eased too.
 // keys: [{ pos, tgt, fov }]; the current pose is the first key.
 export function flyPath(keys, ms = 10000, done = null) {
+  freeOrbit();
   const P = [camera.position.clone(), ...keys.map(k => k.pos)], T = [controls.target.clone(), ...keys.map(k => k.tgt)], F = [camera.fov, ...keys.map(k => k.fov || camera.fov)];
   wake(ms + 1200); setDof(0);
   S.tween = { path: { pc: new THREE.CatmullRomCurve3(P, false, 'centripetal'), tc: new THREE.CatmullRomCurve3(T, false, 'centripetal'), F }, s: performance.now(), ms, done };
 }
 export const vec3 = o => new THREE.Vector3(o.x, o.y, o.z);
 export function viewPose(name) { const v = poseOf(name); return v ? { pos: elevated(v.tgt, v.d, v.az, v.el), tgt: v.tgt, fov: v.fov } : null; }
-export function setPose(pos, tgt, fov) { S.tween = null; camera.position.copy(pos); controls.target.copy(tgt); if (fov) { camera.fov = fov; camera.updateProjectionMatrix(); } controls.update(); wake(); }
+export function setPose(pos, tgt, fov) { freeOrbit(); S.tween = null; camera.position.copy(pos); controls.target.copy(tgt); if (fov) { camera.fov = fov; camera.updateProjectionMatrix(); } controls.update(); wake(); }
 export function autoRotate(on) { S.autoRotate = !!on; controls.autoRotate = !!on; controls.autoRotateSpeed = .55; wake(); }
 export function lockCamera(on) { S.locked = !!on; controls.enableZoom = controls.enableRotate = !S.locked; }
 export function setLimits(min, max) { S.lim.min = min; S.lim.max = max; }
@@ -835,11 +846,10 @@ const anchorPos = (n, fb) => { const o = node('anchor.' + n); return o ? o.getWo
 // named camera views. az: 0 = from the south looking north, 90 = from the east.
 // lens per view: wide establishing shots ~32°, close-ups 26–28° (≈ 45–50 mm full-frame), DoF only on close-ups (high tier)
 const LENS = { overview: 32, wide: 34, array: 30, arrayClose: 30, arrayTop: 30, sky: 36, inverter: 27, dcdb: 27, mc4: 26, mc4S2: 26, tank: 30, hero: 30 };
-const CLOSE = { inverter: 1, dcdb: 1, mc4: 1, mc4S2: 1 };
 export function view(name, ms = 1200) {
   const v = poseOf(name); if (!v) return;
   setLimits(Math.min(v.d * .35, v.d), Math.max(v.d * 1.8, 6));
-  flyTo(elevated(v.tgt, v.d, v.az, v.el), v.tgt, ms, v.fov, CLOSE[name] ? v.d : 0);
+  flyTo(elevated(v.tgt, v.d, v.az, v.el), v.tgt, ms, v.fov, 0);
 }
 function poseOf(name) {
   let tgt, d, az, el;
@@ -864,8 +874,8 @@ function poseOf(name) {
 export function lookAtBox(box, ms = 1000, az = 15, el = 28, k = 1.3) {
   const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), r = s.length() / 2;
   const fov = r < 1.5 ? 27 : 30, d = Math.max(.6, r / Math.sin(fov / 2 * D2R) * k * .95);
-  setLimits(d * .4, d * 2.5);
-  flyTo(elevated(c, d, az, el), c, ms, fov, r < 1.5 ? d : 0);
+  setLimits(d * .4, d * 1.8);
+  flyTo(elevated(c, d, az, el), c, ms, fov, 0);                       // no depth-of-field blur: the part and its surroundings stay sharp
 }
 export function cellBox(m, c, pad = .35) {
   const md = MODS[m]; if (!md) return new THREE.Box3();
@@ -877,6 +887,58 @@ export function moduleWorld(m) { const md = MODS[m]; if (!md) return new THREE.V
 export function moduleBox(list) { const b = new THREE.Box3(); list.forEach(m => MODS[m] && b.union(new THREE.Box3().setFromObject(MODS[m].group))); return b; }
 export function nodeWorld(name, fb = [0, 0, 0]) { const o = node(name); if (!o) return new THREE.Vector3(...fb); const b = new THREE.Box3().setFromObject(o); return b.isEmpty() ? o.getWorldPosition(new THREE.Vector3()) : b.getCenter(new THREE.Vector3()); }
 
+// A label's dot sits ON the part: a point of its visible surface, kept in the part's own space, so it stays on that spot while the camera
+// or the part moves. A new spot is chosen only when the old one turns away from the viewer or its part is hidden.
+const _sr = new THREE.Raycaster(), _sv = new THREE.Vector3(), _sn = new THREE.Vector3(), _sm = new THREE.Matrix3();
+const shown = o => { for (let p = o; p; p = p.parent) if (p.visible === false) return false; return true; };
+const solid = o => o.isMesh && o.geometry && o.geometry.attributes.position && shown(o) && !(o.material && !Array.isArray(o.material) && (o.material.visible === false || o.material.opacity === 0));
+// Turned to where its part cannot be seen, a label is behind the model: the function's .hidden says so (Labels hides pill, line and dot).
+const BLOCKERS = ['site.roof', 'site.stair', 'site.tank', 'array.M01', 'array.M02', 'array.M03', 'array.M04', 'array.M05', 'array.M06', 'array.M07', 'array.M08'];
+export function stickTo(objs, seed) {
+  let a = null, at = -1e9;
+  const world = () => a.o.localToWorld(_sv.copy(a.p));
+  const facing = () => { const p = world(); _sn.copy(a.n).applyNormalMatrix(_sm.getNormalMatrix(a.o.matrixWorld)); return _sn.dot(_n.copy(camera.position).sub(p)) > 0; };
+  // is something solid of the rooftop (panels, stair room, tank, roof walls) between the viewer and this point? The label's own part does not count.
+  let own = [], hid = false, seen = 0, ct = -1e9; const eye = new THREE.Vector3();
+  const covered = p => {
+    const P = []; for (const n of BLOCKERS) { const m = node(n); if (m && shown(m)) P.push(m); }
+    _sr.set(camera.position, p.clone().sub(camera.position).normalize()); _sr.far = Math.max(.1, p.distanceTo(camera.position) - .05);
+    return _sr.intersectObjects(P, true).some(h => h.object.isMesh && !own.includes(h.object) && shown(h.object));
+  };
+  const find = s => {
+    const M = []; objs().filter(Boolean).forEach(r => r.traverse(o => { if (solid(o) && !o.userData.noPick) M.push(o); })); own = M; if (!M.length) return null;
+    const b = new THREE.Box3(); M.forEach(o => b.expandByObject(o)); const q = s || b.getCenter(new THREE.Vector3());
+    let panel = false; for (let p = M[0]; p; p = p.parent) if (/array.?M0/.test(p.name)) panel = true;
+    for (const t of [b.clampPoint(q, new THREE.Vector3()), b.getCenter(new THREE.Vector3())]) {      // the surface the viewer sees at that place
+      _sr.set(camera.position, t.sub(camera.position).normalize()); _sr.far = 400;
+      const h = _sr.intersectObjects(M, false)[0]; if (h && h.face && (panel || !covered(h.point))) return { o: h.object, p: h.object.worldToLocal(h.point.clone()), n: h.face.normal.clone() };
+    }
+    let best = null, bd = 1e9; const spots = [], v = new THREE.Vector3(), n = new THREE.Vector3(), cam = new THREE.Vector3(), per = Math.max(60, Math.floor(1200 / M.length));   // thin parts: the nearest point that faces the viewer
+    for (const o of M) {
+      const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, st = Math.max(1, Math.floor(P.count / per)), l = o.worldToLocal(q.clone()), k = o.getWorldScale(n).x; o.worldToLocal(cam.copy(camera.position));
+      let i0 = -1, d0 = 1e9;
+      for (let i = 0; i < P.count; i += st) { v.fromBufferAttribute(P, i); const d = v.distanceTo(l) * k; if (d >= d0) continue; if (N) { n.fromBufferAttribute(N, i); if (n.x * (cam.x - v.x) + n.y * (cam.y - v.y) + n.z * (cam.z - v.z) <= 0) continue; } d0 = d; i0 = i; }
+      if (i0 < 0) continue; const c = { d: d0, o, p: new THREE.Vector3().fromBufferAttribute(P, i0), n: N ? new THREE.Vector3().fromBufferAttribute(N, i0) : new THREE.Vector3(0, 1, 0) };
+      if (d0 < bd) { bd = d0; best = c; } spots.push(c);
+      if (!panel) for (let j = 1; j < 8; j++) { const i = Math.floor(P.count * j / 8); if (N) { v.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); if (n.x * (cam.x - v.x) + n.y * (cam.y - v.y) + n.z * (cam.z - v.z) <= 0) continue; } const p = new THREE.Vector3().fromBufferAttribute(P, i); spots.push({ d: p.distanceTo(l) * k, o, p, n: N ? n.clone() : new THREE.Vector3(0, 1, 0) }); }
+    }
+    if (best && !panel) { spots.sort((x, y) => x.d - y.d); for (const c of spots.slice(0, 10)) if (!covered(c.o.localToWorld(c.p.clone()))) return c; }
+    return best;
+  };
+  const pos = () => {
+    const ok = a && a.o.parent && shown(a.o), now = performance.now(); let turned = !ok || !facing();
+    if (eye.distanceToSquared(camera.position) > 1e-6) { eye.copy(camera.position); wake(900); }        // keep drawing until the answer for this view has settled
+    if (!turned && now - ct > 140) {                                      // two equal answers in a row, so a label never flickers at an edge
+      ct = now; const c = covered(world().clone()); seen = c === hid ? 0 : seen + 1; if (seen >= 2) { hid = c; seen = 0; }
+    }
+    if ((turned || hid) && now - at > 500 && !(ok && S.tween)) {          // another spot of the part that can be seen from here, if there is one
+      at = now; const f = find(seed && seed());
+      if (f) { const was = a; a = f; if (!facing()) a.n.negate(); const c = covered(world().clone()); if (c && ok && !turned) a = was; hid = c; seen = 0; } else if (!ok) a = null;
+    }
+    pos.hidden = !!a && hid; return a ? world().clone() : seed ? seed() : null;
+  };
+  pos.hidden = false; return pos;
+}
 export const project = (v, off = 0) => {
   const p = (v.isVector3 ? v.clone() : new THREE.Vector3(...v)).project(camera), w = innerWidth, h = innerHeight;
   return { x: (p.x * .5 + .5) * w, y: (-p.y * .5 + .5) * h + off, vis: p.z > -1 && p.z < 1 && Math.abs(p.x) <= 1.05 && Math.abs(p.y) <= 1.05 };

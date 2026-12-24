@@ -24,7 +24,7 @@ const INTENTS = [
   ['reading', ['reading', 'રીડિંગ', 'value', 'current', 'voltage', 'વોલ્ટેજ', 'પ્રવાહ', 'explain this', 'સમજાવો આ']],
 ];
 export const matchIntent = text => { const s = text.toLowerCase(); const hit = INTENTS.find(([, kw]) => kw.some(k => s.includes(k))); return hit ? hit[0] : null; };
-const SCENARIO = { install: 's00', intro: 's01', safety: 's02', components: 's03', hierarchy: 's04', 'module-inspection': 's05', irradiance: 's06', orientation: 's07',
+const SCENARIO = { install: 's00', 'test-switch-on': 's00t', intro: 's01', safety: 's02', components: 's03', hierarchy: 's04', 'module-inspection': 's05', irradiance: 's06', orientation: 's07',
   'series-parallel': 's08', array: 's09', 'partial-shade': 's10', temperature: 's11', 'energy-route': 's12', troubleshooting: 's13', assessment: 's14' };
 const CHIPS = ['sw.chip.solar', 'sw.chip.series', 'sw.chip.clouds', 'sw.chip.how', 'sw.chip.shade', 'sw.chip.question', 'sw.chip.trouble', 'sw.chip.reading', 'sw.chip.challenge'];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, Number(v)));

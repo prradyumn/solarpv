@@ -7,8 +7,9 @@ import * as sc from './scene.js';
 import * as X from './extras.js';
 import { call } from '../engine/sim/physics.js';
 import { PVSystem, INVERTER } from '../engine/sim/system.js';
-import { TOOLS, DIAGNOSES, REMEDIES, useTool, submitDiagnosis, applyRemedy, DX } from './mission.js';
-import { buildView, buildStepCount, chooseTilt, measure, pressSwitch, TILT_CHOICES, TESTS, TEST_READINGS, stringVoc } from './build.js';
+import { TOOLS, DIAGNOSES, REMEDIES, useTool, submitDiagnosis, applyRemedy, DX, FAULTS } from './mission.js';
+import { buildView, STEP_NAMES, chooseTilt, measure, pressSwitch, nextTest, testValue, TILT_CHOICES, TESTS } from './build.js';
+import { PPE } from './extras.js';
 import { sfx } from './sfx.js';
 
 export const h = (tag, attrs = {}, ...kids) => {
@@ -91,14 +92,16 @@ export const WIDGETS = {
     const pw = stat('r.mppAvail', true), vi = stat('r.vi');
     const reset = h('button', { class: 'btn-ghost small', type: 'button', onclick: () => { sfx('tap'); lab.set({ gPOA: 1000, tCell: 25 }); } }, t('btn.reference'));
     const note = h('p', { class: 'insight' }, t('c.ivNote'));
-    let ref = null, key = '';
+    let ref = null, drawn = null, theme = '';
     const el = card(null, h('div', { class: 'stats two' }, pw.el, vi.el), h('h3', { class: 'gap' }, t('c.ivCurve')), c, note, reset);
     return { el, update() {
       const o = out(); if (!o) return; const tk = F.progress.tasks;
       note.hidden = !(tk.irrChanged && tk.tempChanged); reset.hidden = !(tk.irrChanged || tk.tempChanged);
       const a = o.array, m = a ? call('mpp', a) : { vmp: 0, imp: 0, pmp: 0 };
       pw.v.textContent = n0(m.pmp) + ' W'; vi.v.textContent = n1(m.vmp) + ' V × ' + m.imp.toFixed(1) + ' A';
-      const k = [lab.get().gPOA, lab.get().tCell, document.documentElement.dataset.theme].join('|'); if (k === key) return; key = k;
+      // redraw whenever the ENGINE RESULT is new. (Keyed on the slider values it was drawn from the old result, before the engine had
+      // run, and then skipped the real one: the curve stayed one change behind the reading.)
+      const th = document.documentElement.dataset.theme; if (o === drawn && th === theme) return; drawn = o; theme = th;
       if (!ref) { const s = new PVSystem(); s.set({ gPOA: 1000, tCell: 25 }); s.energyToday = () => ({ day: 0, expected: 0, actual: 0 }); ref = s.update(true).array; }
       drawIV(c, a, ref, m);
     } };
@@ -107,45 +110,64 @@ export const WIDGETS = {
   orientGoals() {
     const nowL = h('p', { class: 'goal-l' }), nowBar = h('div', { class: 'bar' }, h('div', { class: 'bar-fill' }));
     const dayL = h('p', { class: 'goal-l' }), dayBar = h('div', { class: 'bar' }, h('div', { class: 'bar-fill' })), tip = h('p', { class: 'insight' });
-    let best = null, bestKey = '';
-    return { el: card('c.goals', nowL, nowBar, dayL, dayBar, tip), update() {
+    let best = null, bestKey = '', ready = false; const root = card('c.goals', nowL, nowBar, dayL, dayBar, tip);
+    return { el: root, update() {
       const o = out(); if (!o || lab.get().gPOA != null) return; const inp = lab.get(), sys = lab.lab.sys;
       const el = o.sun.apparentElevation ?? o.sun.elevation;
       const bestNow = el > 0 ? call('poaIrradiance', { sunPos: o.sun, ...o.cs, tilt: Math.max(0, 90 - el), surfaceAzimuth: o.sun.azimuth, albedo: .2, model: 'isotropic' }).poaGlobal : 0;
       const pct = bestNow > 0 ? Math.min(100, o.poa.poaGlobal / bestNow * 100) : 0;
       nowL.replaceChildren(tf('c.goalNow', { time: hm(inp.hour) }), h('b', {}, Math.round(pct) + '%')); nowBar.firstChild.style.width = pct + '%'; nowBar.firstChild.classList.toggle('ok', pct >= 97);
       const bk = inp.month + '|' + inp.day;
-      if (bk !== bestKey) { bestKey = bk; best = 0; for (let tl = 0; tl <= 60; tl += 3) for (let az = 120; az <= 240; az += 10) best = Math.max(best, sys.dayKWhAt(tl, az)); }
-      const kwh = sys.dayKWhAt(Math.round(inp.tilt), Math.round(inp.az)), dp = Math.min(100, kwh / best * 100);
-      dayL.replaceChildren(tf('c.goalDay', { kwh: n1(kwh) }), h('b', {}, Math.round(dp) + '%')); dayBar.firstChild.style.width = dp + '%'; dayBar.firstChild.classList.toggle('ok', dp >= 98);
+      if (bk !== bestKey) {                                            // the best value of this day faces south: 11 tilts, then 1° fine steps around the best one,
+        bestKey = bk; best = 0; let bt = 0; const todo = Array.from({ length: 11 }, (_, i) => i * 6);        // one per slice so that the page never stops (273 in one go froze it for 17 s)
+        const step = () => {
+          if (bestKey !== bk || !root.isConnected) { if (bestKey === bk) bestKey = ''; return; }
+          const tl = todo.shift(), v = sys.dayKWhAt(tl, 180); if (v > best) { best = v; bt = tl; }
+          if (!todo.length && !fine) { fine = true; for (const d of [-3, -2, -1, 1, 2, 3]) if (bt + d >= 0) todo.push(bt + d); }
+          if (todo.length) setTimeout(step, 16); else { ready = true; set({}); }
+        };
+        let fine = false; ready = false; setTimeout(step, 60);
+      }
+      if (!ready) dayL.replaceChildren(t('c.goalDayWait'));
+      const kwh = sys.dayKWhAt(Math.round(inp.tilt), Math.round(inp.az)), dp = ready ? Math.min(100, kwh / best * 100) : 0;
+      if (ready) dayL.replaceChildren(tf('c.goalDay', { kwh: n1(kwh) }), h('b', {}, Math.round(dp) + '%')); dayBar.firstChild.style.width = dp + '%'; dayBar.firstChild.classList.toggle('ok', dp >= 98);
       const tk = F.progress.tasks; tip.hidden = !tk.dayBest; tip.textContent = tf('c.goalDayTip', { lat: 23 });
       const patch = {}; if (pct >= 97 && el > 0 && !tk.orientChallenge) patch.orientChallenge = true; if (dp >= 98 && !tk.dayBest) patch.dayBest = true;
       if (Object.keys(patch).length) queueMicrotask(() => { sfx('correct'); progress(p => Object.assign(p.tasks, patch)); });
     } };
   },
-  // s00 / d0: install checklist + the one control the current step needs
+  // s00 / s00t / d0: checklist + the one control the current step needs
   build() {
     const list = h('ol', { class: 'bsteps' }), ctl = h('div', { class: 'bctl' }); let key = null;
-    return { el: card('b.steps', list, ctl), update() {
+    const root = card('b.steps', list, ctl);
+    return { el: root, update() {
       const b = F.build; if (!b) return;
-      const v = buildView(b), n = buildStepCount(b), k = [b.done.join(), b.tilt, b.measured.join(), b.switches.join(), b.complete, document.body.dataset.l].join('|');
-      if (k === key) return; key = k;
-      const names = b.mode === 'demo' ? ['bs.d1', 'bs.d2', 'bs.d3'] : Array.from({ length: n }, (_, i) => 'bs.' + (i + 1));
-      list.replaceChildren(...names.map((nm, i) => { const st = i + 1 < v.step ? 'done' : i + 1 === v.step ? 'now' : ''; return h('li', { class: st, 'aria-current': st === 'now' ? 'step' : null }, h('span', { class: 'bdot' }), t(nm)); }));
+      const v = buildView(b), k = [b.mode, b.done.join(), b.tilt, b.measured.join(), F.testing, b.switches.join(), b.complete, document.body.dataset.l].join('|');
+      if (k === key) return; key = k; root.firstChild.textContent = t(b.mode === 'test' ? 'b.stepsTest' : 'b.steps');
+      list.replaceChildren(...STEP_NAMES[b.mode].map((nm, i) => { const st = i + 1 < v.step ? 'done' : i + 1 === v.step ? 'now' : ''; return h('li', { class: st, 'aria-current': st === 'now' ? 'step' : null }, h('span', { class: 'bdot' }), h('span', {}, t(nm))); }));
       const cur = v.cur, kids = [];
       if (cur && cur.kind === 'tilt') kids.push(h('div', { class: 'chips' }, TILT_CHOICES.map(d => h('button', { class: 'chip' + (b.tilt === d ? ' on' : ''), type: 'button', onclick: () => chooseTilt(d) }, d + '°'))));
-      if ((cur && cur.kind === 'measure') || (b.measured.length && !b.complete && b.mode !== 'demo')) for (const s of TESTS) {
-        const done = b.measured.includes(s);
-        const read = typeof s === 'number' ? tf('b.meas.val', { n: s, v: n0(stringVoc(s)) }) : tf('b.test.' + s, { v: s === 'earth' ? TEST_READINGS.earth.toFixed(1) : n0(TEST_READINGS.ir) });
-        const label = typeof s === 'number' ? tf('b.meas.btn', { n: s }) : t('b.test.' + s + '.btn');
-        kids.push(done ? h('p', { class: 'bread ok' }, read) : cur && cur.kind === 'measure' ? h('button', { class: 'btn-ghost small', type: 'button', onclick: () => measure(s) }, label) : null);
-      }
+      // the four tests: what is tested, how, and the limit it must meet; the open one can be run, finished ones keep their reading
+      if (b.mode === 'test') { const nx = cur && cur.kind === 'measure' ? nextTest(b) : null;
+        TESTS.forEach((s, i) => {
+          const done = b.measured.includes(s), now = s === nx, run = F.testing === s, val = done || run ? testValue(s) : null;
+          kids.push(h('div', { class: 'tcard' + (done ? ' done' : now ? ' now' : '') },
+            h('div', { class: 'tc-h' }, h('span', { class: 'tc-n' }, done ? '✓' : String(i + 1)), h('b', {}, t('b.t.' + s + '.name')), val ? h('span', { class: 'tc-v' }, val.v + ' ' + val.u) : null),
+            now ? h('dl', {}, ['tool', 'why', 'how', 'ok'].map(r => [h('dt', {}, t('b.t.l.' + r)), h('dd', {}, t('b.t.' + s + '.' + r))])) : done ? h('p', { class: 'tc-ok' }, t('b.t.' + s + '.pass')) : null,
+            now ? h('button', { class: 'btn small', type: 'button', disabled: !!run, onclick: () => measure(s) }, t(run ? 'b.t.run' : 'b.t.go')) : null));
+        }); }
       if (cur && cur.kind === 'switch') kids.push(h('div', { class: 'bsw' }, [['dc', 'b.sw.dc'], ['inv', 'b.sw.inv'], ['ac', 'b.sw.ac']].map(([sw, lbl]) => {
         const i = b.switches.indexOf(sw); return h('button', { class: 'swbtn' + (i >= 0 ? ' on' : ''), type: 'button', 'aria-pressed': String(i >= 0), onclick: () => pressSwitch(sw) }, h('i', {}, i >= 0 ? String(i + 1) : ''), t(lbl));
       })));
-      if (b.complete && b.mode !== 'demo') kids.push(h('p', { class: 'insight' }, t('b.shut')));
+      if (b.complete && b.mode === 'test') kids.push(h('p', { class: 'insight' }, t('b.shut')));
       ctl.replaceChildren(...kids.filter(Boolean)); ctl.hidden = !ctl.children.length;
+      const open = ctl.querySelector('.tcard.now, .bsw'); if (open) requestAnimationFrame(() => open.scrollIntoView({ block: 'nearest' }));
     } };
+  },
+  // s02: four PPE items, worn one by one
+  ppeList(ctx) {
+    const btns = PPE.map(p => h('button', { class: 'listbtn', type: 'button', onclick: () => ctx.wearPpe(p) }, h('span', { class: 'dot' }), t('ppe.' + p)));
+    return { el: card('ppe.title', h('div', { class: 'list' }, btns)), update() { btns.forEach((b, i) => { b.classList.toggle('done', F.progress.ppe.includes(PPE[i])); b.classList.toggle('sel', F.selected === 'ppe:' + PPE[i]); }); } };
   },
   hazardList(ctx) {
     const HZ = ctx.HAZARDS, btns = HZ.map(z => h('button', { class: 'listbtn', type: 'button', onclick: () => { sfx('tap'); ctx.selectHazard(z); } }, h('span', { class: 'dot' }), t('hazard.' + z)));
@@ -162,7 +184,7 @@ export const WIDGETS = {
   explode(ctx) {
     const s = slider({ key: 'c.explode', min: 0, max: 1, step: .01, get: () => F.explode, setv: v => { ctx.setExplode(v); if (v > .6) progress(p => { p.tasks.exploded = true; }); }, format: v => Math.round(v * 100) + '%' });
     const zoom = h('button', { class: 'btn-ghost', type: 'button', onclick: () => { sfx('tap'); ctx.cellZoom(!F.cellZoom); } });
-    return { el: card(null, s.el, zoom), update() { s.update(); zoom.textContent = t(F.cellZoom ? 'c.cellZoomOff' : 'c.cellZoom'); } };
+    return { el: card(null, s.el, h('p', { class: 'muted small' }, t('lbl.explodeHint')), zoom), update() { s.update(); zoom.textContent = t(F.cellZoom ? 'c.cellZoomOff' : 'c.cellZoom'); } };
   },
   layers(ctx) {
     const N = ctx.LAYERS, btns = N.map(n => h('button', { class: 'listbtn', type: 'button', onclick: () => { sfx('tap'); ctx.handlePick('layer:' + n); } }, h('span', { class: 'dot' }), t('s2_' + n)));
@@ -184,11 +206,13 @@ export const WIDGETS = {
     return w;
   },
   wiring(ctx) {
+    const list0 = h('div', { class: 'cables' }), live = h('div', { class: 'wd-live' }), guide = h('div', { class: 'wd-guide' }), lock = h('p', { class: 'lockline' }, t('wire.locked')), gbtn = h('button', { class: 'btn-ghost small', type: 'button', onclick: () => { sfx('tap'); set({ wireGuide: !F.wireGuide }); } });
+    let wkey = '';
     const help = h('p', { class: 'muted small' }, t('c.wiringHelp')), sel = h('p', { class: 'sel-term' }), msg = h('p', { class: 'topo', role: 'status', 'aria-live': 'polite' });
     const terms = h('div', { class: 'terms' }), clr = h('button', { class: 'btn-ghost small', type: 'button', onclick: () => { sfx('tap'); ctx.clearWiring(); } }, t('btn.clear'));
     const win = h('p', { class: 'muted small' }), virt = h('p', { class: 'muted small' }, t('topo.virtual'));
     let built = null;
-    return { el: card('c.terminals', help, terms, sel, msg, clr, win, virt), update() {
+    return { el: card('c.terminals', lock, help, terms, sel, live, msg, list0, h('div', { class: 'row' }, clr, gbtn), guide, win, virt), update() {
       const mode = F.wiringMode, W = mode === 'bench' ? F.bench : F.roof; if (!mode) return;
       if (built !== mode) {
         built = mode;
@@ -196,7 +220,17 @@ export const WIDGETS = {
         terms.className = 'terms ' + mode;
         terms.replaceChildren(...list.map(tm => h('button', { class: 'term ' + (tm.endsWith('+') ? 'pos' : 'neg'), type: 'button', 'data-term': tm, onclick: () => ctx.pickTerminal(mode, tm) }, tm.replace('IN', 'IN ').replace('-', '−'))));
       }
-      for (const b of terms.children) { b.classList.toggle('sel', b.dataset.term === W.sel); b.classList.toggle('used', W.cables.some(cb => cb.includes(b.dataset.term))); }
+      const locked = ctx.wiringLocked(), k = JSON.stringify([mode, W.cables, W.sel, F.wireGuide, locked, !!F.progress.tasks.benchSeries, document.body.dataset.l]);
+      lock.hidden = !locked; help.hidden = locked; clr.disabled = locked || !W.cables.length;
+      if (k !== wkey) {
+        wkey = k; const nm = x => x.replace('IN', 'IN ').replace('-', '−');
+        list0.replaceChildren(...(W.cables.length ? [h('h4', {}, t('wire.list')), ...W.cables.map((c, i) => h('div', { class: 'cable' }, h('span', { class: 'cno' }, String(i + 1)), h('span', { class: 'cname' }, nm(c[0]) + ' → ' + nm(c[1])), h('button', { class: 'cx', type: 'button', disabled: locked, 'aria-label': t('wire.remove') + ' ' + nm(c[0]) + ' ' + nm(c[1]), title: t('wire.remove'), onclick: () => ctx.removeCable(mode, i) }, '×')))] : []));
+        const dg = document.createElement('div'); dg.innerHTML = wireDiagram(mode, W.cables, W.sel); live.replaceChildren(dg);
+        const par = mode === 'bench' && F.progress.tasks.benchSeries; gbtn.textContent = t(F.wireGuide ? 'wire.guideHide' : 'wire.guide'); gbtn.hidden = locked || (mode === 'bench' && !!F.progress.tasks.benchSeries && !!F.progress.tasks.benchParallel);
+        guide.hidden = !F.wireGuide || gbtn.hidden;
+        if (!guide.hidden) { const g = document.createElement('div'); g.innerHTML = wireDiagram(mode, GUIDE[mode === 'roof' ? 'roof' : par ? 'parallel' : 'series'], null); guide.replaceChildren(h('h4', {}, t(mode === 'roof' ? 'wire.roof' : par ? 'topo.parallel' : 'topo.series')), g, h('p', {}, t(mode === 'roof' ? 'wire.roofHow' : par ? 'wire.parallelHow' : 'wire.seriesHow'))); }
+      }
+      for (const b of terms.children) { b.disabled = locked; b.classList.toggle('sel', b.dataset.term === W.sel); b.classList.toggle('used', W.cables.some(cb => cb.includes(b.dataset.term))); }
       sel.textContent = W.sel ? tf('c.connectSelected', { t: W.sel.replace('-', '−') }) : '';
       const tp = W.topo;
       if (W.msg) { msg.textContent = t(W.msg); msg.className = 'topo warn'; }
@@ -207,12 +241,16 @@ export const WIDGETS = {
     } };
   },
   benchReadings() {
-    const v = stat('r.vi', true), p = stat('r.dcPower', true), table = h('table', { class: 'tbl' }), note = h('p', { class: 'muted small' }, t('bench.meter'));
-    return { el: card('bench.title', h('div', { class: 'stats' }, v.el, p.el), table, note), update() {
+    const v = stat('r.vi', true), p = stat('r.dcPower', true), table = h('table', { class: 'tbl num' }), used = h('div', {}), note = h('p', { class: 'muted small' }, t('bench.meter')); let tk = '';
+    return { el: card('bench.title', h('div', { class: 'stats' }, v.el, p.el), note, table, used), update() {
       const b = F.bench, ok = b.topo.valid;
       v.v.textContent = ok ? n1(b.v) + ' V · ' + b.i.toFixed(2) + ' A' : '— V · — A'; p.v.textContent = ok ? n0(b.p) + ' W' : '— W';
-      const rec = F.progress.tasks, row = (k, r) => h('tr', {}, h('th', {}, t(k)), h('td', {}, r ? n1(r.v) + ' V' : '–'), h('td', {}, r ? r.i.toFixed(2) + ' A' : '–'), h('td', {}, r ? n0(r.p) + ' W' : '–'));
-      table.replaceChildren(row('topo.series', rec.benchSeries), row('topo.parallel', rec.benchParallel));
+      const rec = F.progress.tasks, row = (k, r) => h('tr', {}, h('th', {}, t(k)), h('td', {}, r ? n1(r.v) : '–'), h('td', {}, r ? r.i.toFixed(2) : '–'), h('td', {}, r ? n0(r.p) : '–'));
+      const k = JSON.stringify([rec.benchSeries, rec.benchParallel, document.body.dataset.l]); if (k === tk) return; tk = k;
+      table.replaceChildren(h('tr', {}, h('th', {}, ''), h('th', {}, 'V'), h('th', {}, 'A'), h('th', {}, 'W')), row('topo.series', rec.benchSeries), row('topo.parallel', rec.benchParallel));
+      // the connection each reading was taken with stays on the card
+      const nm = x => x.replace('IN', 'IN ').replace('-', '−');
+      used.replaceChildren(...[['topo.series', rec.benchSeries], ['topo.parallel', rec.benchParallel]].filter(([, r]) => r && r.cables).map(([n, r]) => { const d = document.createElement('div'); d.innerHTML = wireDiagram('bench', r.cables, null); return h('div', { class: 'used' }, h('h4', {}, tf('wire.usedFor', { c: t(n) })), d, h('p', {}, r.cables.map(c => nm(c[0]) + ' → ' + nm(c[1])).join('  ·  '))); }));
     } };
   },
   site(ctx) {
@@ -249,31 +287,38 @@ export const WIDGETS = {
       drawTemp(c, pts, o.tMod, o.pvAvail);
     } };
   },
+  // investigate → diagnose → repair. Every tool flies to what it measures; answers are buttons, wrong ones are crossed out.
   mission(ctx) {
     const toolBtns = TOOLS.map(tl => h('button', { class: 'toolbtn', type: 'button', onclick: () => { sfx('tap'); useTool(tl); } }, t('tool.' + tl)));
-    const ev = h('ol', { class: 'evidence', 'aria-live': 'polite' });
-    const dxSel = h('select', { 'aria-label': t('m.diagnose') }, h('option', { value: '' }, t('m.choose')), DIAGNOSES.map(d => h('option', { value: d }, t('dx.' + d))));
-    const rmSel = h('select', { 'aria-label': t('m.remedy') }, h('option', { value: '' }, t('m.choose')), REMEDIES.map(d => h('option', { value: d }, t('rm.' + d))));
-    const dxBox = h('div', { class: 'dx' }, h('label', {}, t('m.diagnose')), dxSel, h('button', { class: 'btn small', type: 'button', onclick: () => { if (!dxSel.value) return; const f = submitDiagnosis(dxSel.value); sfx(f && f.kind === 'ok' ? 'correct' : 'wrong'); } }, t('m.submitDx')));
-    const rmBox = h('div', { class: 'dx' }, h('label', {}, t('m.remedy')), rmSel, h('button', { class: 'btn small', type: 'button', onclick: () => { if (!rmSel.value) return; const f = applyRemedy(rmSel.value); sfx(f && f.kind === 'ok' ? 'correct' : 'wrong'); } }, t('m.applyRemedy')));
+    const ev = h('ol', { class: 'evidence', 'aria-live': 'polite' }), stage = h('ol', { class: 'stagebar' }, ['m.st1', 'm.st2', 'm.st3'].map((k, i) => h('li', {}, h('i', {}, String(i + 1)), t(k))));
+    const answer = f => { sfx(f && f.kind === 'ok' ? 'correct' : 'wrong'); if (f) ctx.speak(f); };
+    const opts = (list, pre, fn) => list.map(d => h('button', { class: 'listbtn ans', type: 'button', 'data-v': d, onclick: () => answer(fn(d)) }, h('span', { class: 'dot' }), h('span', {}, t(pre + d))));
+    const dxB = opts(DIAGNOSES, 'dx.', submitDiagnosis), rmB = opts(REMEDIES, 'rm.', applyRemedy), need = h('p', { class: 'muted small' }, t('m.pickTool'));
+    const dxBox = card('m.diagnose', need, h('div', { class: 'list' }, dxB)), rmBox = card('m.remedy', h('div', { class: 'list' }, rmB));
     const fb = h('p', { class: 'fb', role: 'status', 'aria-live': 'polite' }), left = h('p', { class: 'muted small' }), result = h('div', { class: 'result' });
     const toolsCard = card('m.tools', h('div', { class: 'tools' }, toolBtns)), evCard = card('m.evidence', ev), real = h('p', { class: 'muted small' }, t('m.realWorld'));
-    const trainer = h('p', { class: 'muted small trainer-only' });
-    let evN = -1;
-    return { el: h('div', {}, toolsCard, evCard, card(null, dxBox, rmBox, fb, left, result, real, trainer)), update() {
+    const trainer = h('p', { class: 'muted small trainer-only' }), fbCard = card(null, stage, fb, left, result, real, trainer);
+    let evN = -1, fbKey = '';
+    return { el: h('div', { class: 'mission' }, fbCard, toolsCard, evCard, dxBox, rmBox), update() {
       const m = F.mission || F.assessmentResult || F.missionResult; if (!m) return;
-      toolBtns.forEach((b, i) => b.classList.toggle('done', m.toolsUsed.includes(TOOLS[i])));
-      if (evN !== m.evidence.length) { evN = m.evidence.length; ev.replaceChildren(...(m.evidence.length ? m.evidence.map(e => h('li', {}, h('b', {}, t('tool.' + e.tool)), ' — ', e.text)) : [h('li', { class: 'muted' }, t('m.noEvidence'))])); ev.scrollTop = ev.scrollHeight; }
-      const done = m.stage === 'done';
-      toolsCard.hidden = done; evCard.hidden = real.hidden = done && F.mode === 'demo';
-      dxBox.hidden = m.stage !== 'investigate'; rmBox.hidden = m.stage !== 'remedy'; if (m.stage !== 'investigate') dxSel.value = ''; if (m.stage !== 'remedy') rmSel.value = '';
-      fb.textContent = m.feedback ? t(m.feedback.key) : ''; fb.className = 'fb ' + (m.feedback ? m.feedback.kind : ''); fb.hidden = !m.feedback;
-      const n = m.faults.filter(f => !f.remedied).length; left.textContent = done ? '' : tf('m.issues', { n });
+      const live = !!F.mission && !F.cfuOpen, cur = m.faults.find(f => !f.diagnosed), fix = m.faults.find(f => f.id === m.current);
+      toolBtns.forEach((b, i) => { b.classList.toggle('done', m.toolsUsed.includes(TOOLS[i])); b.disabled = !live; });
+      if (evN !== m.evidence.length) { evN = m.evidence.length; ev.replaceChildren(...(m.evidence.length ? m.evidence.map(e => h('li', {}, h('b', {}, t('tool.' + e.tool)), ' — ', e.text)) : [h('li', { class: 'muted none' }, t('m.noEvidence'))])); ev.scrollTop = ev.scrollHeight; }
+      const done = m.stage === 'done', at = done ? 3 : m.stage === 'remedy' ? 2 : m.evidence.length ? 1 : 0;
+      [...stage.children].forEach((li, i) => { li.className = i < at ? 'done' : i === at ? 'now' : ''; });
+      toolsCard.hidden = done || m.stage === 'remedy'; evCard.hidden = real.hidden = done && F.mode === 'demo';
+      dxBox.hidden = m.stage !== 'investigate'; rmBox.hidden = m.stage !== 'remedy'; need.hidden = m.evidence.length > 0;
+      dxB.forEach(b => { const v = b.dataset.v, no = (m.wrongDx || []).includes(v), show = !!cur && cur.revealed && DX[cur.id] === v; b.classList.toggle('no', no); b.classList.toggle('right', show); b.disabled = !live || no || !m.evidence.length; });
+      rmB.forEach(b => { const v = b.dataset.v, no = (m.wrongRm || []).includes(v), show = !!fix && fix.rmShown && FAULTS[fix.id].remedy === v; b.classList.toggle('no', no); b.classList.toggle('right', show); b.disabled = !live || no; });
+      const f = m.feedback, k = f ? JSON.stringify(f) + document.body.dataset.l + m.evidence.length : '';
+      if (k !== fbKey) { fbKey = k; fb.replaceChildren(...(f ? [f.kind === 'reveal' ? h('b', {}, t(f.sub ? 'm.showFix' : 'm.showFault') + ' ') : '', tf(f.key, f.vars), f.sub ? h('b', {}, ' ' + t(f.sub)) : ''] : [])); if (f) requestAnimationFrame(() => { const s = fb.closest('#side'); if (s) s.scrollTo({ top: 0, behavior: 'smooth' }); }); }
+      fb.className = 'fb ' + (f ? f.kind : ''); fb.hidden = !f;
+      const n = m.faults.filter(f => !f.remedied).length; left.textContent = done ? '' : tf('m.issues', { n }); left.hidden = done;
       trainer.hidden = F.role !== 'trainer'; trainer.textContent = F.role === 'trainer' ? t('tr.activeFaults') + ': ' + m.faults.map(f => t('dx.' + DX[f.id])).join(', ') : '';
       if (done && m.after) {
         const mx = Math.max(m.before.dc, m.after.dc, m.after.expected, 1);
         const row = (k, v, cls) => h('div', { class: 'ba' }, h('span', {}, t(k)), h('div', { class: 'bar' }, h('div', { class: 'bar-fill ' + cls, style: { width: (v / mx * 100) + '%' } })), h('b', {}, n0(v) + ' W'));
-        result.replaceChildren(row('m.before', m.before.dc, 'warn'), row('m.after', m.after.dc, 'ok'), row('r.expected', m.after.expected, ''));
+        result.replaceChildren(row('m.before', m.before.dc, 'warn'), row('m.after', m.after.dc, 'ok'), row('m.expNow', m.after.expected, ''));
       } else result.replaceChildren();
     } };
   },
@@ -326,4 +371,22 @@ function drawWave(c, o, ph) {
   const amp = o.pAC > 0 ? 34 : 0; g.strokeStyle = css('--accent'); g.lineWidth = 4; g.beginPath();
   for (let x = 10; x <= W - 10; x += 3) { const y = mid - amp * Math.sin(x / 45 + ph); x === 10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
   g.fillStyle = css('--text'); g.fillText(o.pAC > 0 ? '230 V AC' : '0 V AC', W - 110, mid - 40);
+}
+
+// ---- wiring drawn as a circuit: the modules with their + / − and every cable that is connected right now ---------------------------
+export const GUIDE = {
+  series: [['IN+', 'A+'], ['A-', 'B+'], ['B-', 'IN-']], parallel: [['IN+', 'A+'], ['IN+', 'B+'], ['A-', 'IN-'], ['B-', 'IN-']],
+  roof: [['IN+', 'M1+'], ['M1-', 'M2+'], ['M2-', 'M3+'], ['M3-', 'M4+'], ['M4-', 'IN-'], ['IN+', 'M5+'], ['M5-', 'M6+'], ['M6-', 'M7+'], ['M7-', 'M8+'], ['M8-', 'IN-']],
+};
+function wireDiagram(mode, cables, sel) {
+  const roof = mode === 'roof', W = 284, H = roof ? 138 : 104, P = {}, out = [];
+  const T = (id, x, y) => { P[id] = [x, y]; }, bw = roof ? 42 : 66, bh = roof ? 30 : 40;
+  const mod = (id, x, y) => { out.push(`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" class="wd-m"/><text x="${x + bw / 2}" y="${y + bh / 2 - 1}" class="wd-t">${id}</text>`); T(id + '+', x + 8, y + bh); T(id + '-', x + bw - 8, y + bh); };
+  if (roof) { for (let i = 0; i < 4; i++) { mod('M' + (i + 1), 42 + i * 51, 8); mod('M' + (i + 5), 42 + i * 51, 72); } T('IN+', 14, 69); T('IN-', 270, 69); }
+  else { mod('A', 58, 8); mod('B', 160, 8); T('IN+', 18, 56); T('IN-', 266, 56); }
+  const lines = cables.map(([a, b]) => { const p = P[a], q = P[b], r = !/-$/.test(a) || !/-$/.test(b), dip = Math.min(roof ? 24 : 40, 12 + Math.abs(p[0] - q[0]) * .16);
+    return `<path d="M${p[0]} ${p[1]} C${p[0]} ${p[1] + dip} ${q[0]} ${q[1] + dip} ${q[0]} ${q[1]}" class="wd-c ${r ? 'r' : 'k'}"/>`; });
+  const dots = Object.entries(P).map(([id, [x, y]]) => { const plus = id.endsWith('+'), IN = id.startsWith('IN');
+    return `<circle cx="${x}" cy="${y}" r="${id === sel ? 8 : 6}" class="wd-d ${plus ? 'p' : 'n'}${id === sel ? ' s' : ''}"/><text x="${x}" y="${y + 3.4}" class="wd-s">${plus ? '+' : '−'}</text>${IN ? `<text x="${x}" y="${y - 11}" class="wd-i">IN</text>` : ''}`; });
+  return `<svg viewBox="0 0 ${W} ${H}" class="wd" role="img" aria-label="${cables.map(c => c.join(' - ')).join(', ')}">${out.join('')}${lines.join('')}${dots.join('')}</svg>`;
 }

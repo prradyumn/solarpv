@@ -1097,7 +1097,7 @@ canvas.lcd { display: block; width: 100%; height: auto; border-radius: 10px; bor
 .swbtn.on { border-color: var(--ok); background: var(--ok-soft); } .swbtn.on i { background: var(--ok); border-color: var(--ok); color: #fff; }
 
 /* toast, legend, Swiftee drawer */
-#toast { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 40; max-width: min(520px, calc(100vw - 760px)); min-width: 260px; padding: 10px 16px; border-radius: 12px; font-size: 13px; line-height: 1.5; color: var(--text);
+#toast { position: fixed; top: 84px; left: 50%; translate: -50% 0; z-index: 40; max-width: min(520px, calc(100vw - 760px)); min-width: 260px; padding: 10px 16px; border-radius: 12px; font-size: 13px; line-height: 1.5; color: var(--text);
   background: var(--surface-strong); border: 1px solid var(--ok); box-shadow: var(--shadow); animation: rise .25s ease both; cursor: pointer; }
 #toast.hint { border-color: var(--cta); } #toast.warn { border-color: var(--no); }
 .legend { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 8px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); font-size: 11.5px; color: var(--muted); text-align: center; }
@@ -1132,3 +1132,48 @@ canvas.lcd { display: block; width: 100%; height: auto; border-radius: 10px; bor
 
 .qs-card.qs-sum { width: min(660px, 100%); } .qs-sum .qs-recap { grid-template-columns: repeat(2, minmax(0, 1fr)); } .qs-sum .qs-recap li { align-items: flex-start; }
 @media (max-width: 700px) { .qs-sum .qs-recap { grid-template-columns: minmax(0, 1fr); } }
+
+/* ===== review of 24 Dec 2026 ===== */
+/* wiring: list of cables, circuit drawing, lock line */
+#side h4 { font-size: 12px; font-weight: 600; color: var(--text); margin: 12px 0 6px; line-height: 1.4; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.cable { display: grid; grid-template-columns: 22px 1fr 30px; align-items: center; gap: 8px; min-height: 34px; padding: 2px 4px 2px 8px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 4px; font-size: 12.5px; color: var(--text); font-variant-numeric: tabular-nums; }
+.cable .cno { color: var(--muted); font-size: 11px; } .cable .cx { width: 28px; height: 28px; border-radius: 8px; border: 0; background: transparent; color: var(--no); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.cable .cx:hover:not(:disabled) { background: var(--no-soft); } .cable .cx:disabled, .term:disabled { opacity: .45; cursor: not-allowed; }
+.wd { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); margin-top: 6px; }
+.wd-m { fill: #1b2f66; stroke: #7f96cf; stroke-width: 1.2; } .wd text { text-anchor: middle; font-family: inherit; } .wd-t { font-size: 12px; font-weight: 600; fill: #fff; } .wd-s { font-size: 10px; font-weight: 700; fill: #fff; } .wd-i { font-size: 10px; font-weight: 600; fill: var(--muted); }
+.wd-d.p { fill: #d23a33; } .wd-d.n { fill: #20242c; stroke: #a9b4cc; stroke-width: 1; } .wd-d.s { stroke: var(--cta); stroke-width: 3; }
+.wd-c { fill: none; stroke-width: 3; stroke-linecap: round; } .wd-c.r { stroke: #ff5a4f; } .wd-c.k { stroke: #8b97b3; }
+.wd-guide { margin-top: 10px; padding: 2px 12px 12px; border-radius: 12px; border: 1px dashed var(--accent); }
+.used { margin-top: 4px; } .lockline { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--cta) 14%, transparent); color: var(--text) !important; font-weight: 500; }
+.tbl.num th:not(:first-child), .tbl.num td { text-align: right; }
+/* test cards */
+.tcard { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); } .tcard:not(.now):not(.done) { opacity: .6; } .tcard.now { border-color: var(--accent); background: var(--accent-soft); }
+.tc-h { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text); } .tc-h b { font-weight: 600; } .tc-n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--track); } .tcard.done .tc-n { background: var(--ok); color: #fff; }
+.tc-v { font-weight: 700; font-variant-numeric: tabular-nums; } .tcard.done .tc-v { color: var(--ok); }
+.tcard dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 10px; margin: 8px 0 10px; font-size: 12px; line-height: 1.5; } .tcard dt { color: var(--muted); } .tcard dd { margin: 0; color: var(--text); }
+#side .tcard p.tc-ok { margin: 2px 0 0 30px; font-size: 11.5px; } .tcard .btn { width: 100%; }
+/* fault mission */
+.mission { display: flex; flex-direction: column; gap: 10px; }
+.stagebar { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 8px; padding: 0; } .stagebar li { display: grid; justify-items: center; gap: 4px; padding: 6px 4px; border-radius: 10px; font-size: 11.5px; color: var(--muted); text-align: center; border: 1px solid var(--border); }
+.stagebar i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 11px; background: var(--track); } .stagebar li.now { border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; } .stagebar li.done i { background: var(--ok); color: #fff; }
+.listbtn.ans { line-height: 1.4; } .listbtn:disabled, .toolbtn:disabled { opacity: .5; cursor: default; } .listbtn.ans.no { text-decoration: line-through; border-color: color-mix(in srgb, var(--no) 50%, transparent); } .listbtn.ans.no .dot { background: var(--no); border-color: var(--no); }
+.listbtn.ans.right { opacity: 1; border: 2px solid var(--accent); background: var(--accent-soft); font-weight: 600; animation: glow 1.2s ease-in-out infinite alternate; } @keyframes glow { to { box-shadow: 0 0 0 4px var(--accent-soft); } }
+#side p.fb.reveal { background: var(--accent-soft); border: 1px solid var(--accent); } #side .result { display: grid; gap: 6px; margin-top: 8px; } .result .ba { grid-template-columns: 92px 1fr 62px; } .result .ba b { text-align: right; }
+.evidence li.none { list-style: none; margin-left: -18px; }
+/* label sections: how to bring every label back */
+#labelHint { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); z-index: 6; max-width: min(420px, calc(100vw - 760px)); min-width: 240px; padding: 9px 16px; border-radius: 999px; background: var(--surface-strong); border: 1px solid var(--accent); color: var(--text); font-size: 13px; font-weight: 500; line-height: 1.4; text-align: center; cursor: pointer; box-shadow: var(--shadow); }
+#labelHint[hidden] { display: none; }
+.intro-cap { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: max-content; max-width: min(760px, 86vw); margin: 0; padding: 12px 22px; border-radius: 14px; background: rgba(3, 12, 41, .78); color: #fff; font-size: clamp(16px, 1.6vw, 22px); font-weight: 500; line-height: 1.5; text-align: center; }
+/* alignment: one text edge and one rhythm in every card */
+#panel.flow ul.tasks li { display: block; } #panel.flow ul.tasks li small { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bsteps li, .listbtn, .levelbtn, .toolbtn { line-height: 1.4; } .listbtn .dot, .bsteps .bdot { flex: 0 0 10px; }
+.stats { align-items: end; } .stat { min-width: 0; } .stat-v { overflow-wrap: normal; }
+#panel.flow p, #side p, .cfu p, .info p { text-wrap: pretty; }
+/* step not finished yet: Next is an outline, still clickable; it fills with colour when the step is done */
+#bl #next.early { background: transparent; color: var(--text); border-color: var(--cta); }
+#side .stats { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-end; } #side .stat { flex: 0 0 auto; } #side .stat-v { white-space: nowrap; } #side .stats .muted.small + .btn-ghost { margin-top: 10px; }
+#side p.muted.small + .btn-ghost, #side p.muted.small + .btn { margin-top: 10px; }
+.legend-lbl { display: flex; justify-content: space-between; gap: 12px; }
+/* Indian scripts: spaced-out letters pull the conjuncts apart */
+body[data-l]:not([data-l="en"]) :is(h3, .eyebrow, .cfu-tag, .stat-l, .ctl-l, .tour-tooltip-progress) { letter-spacing: 0 !important; }

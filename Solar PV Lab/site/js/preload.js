@@ -57,13 +57,13 @@ export async function preload(files, sizes, onProgress = () => {}) {
 const SCRIPT_FONT = { hi: 'noto-devanagari', mr: 'noto-devanagari', gu: 'noto-gujarati', te: 'noto-telugu', tl: 'noto-tamil', od: 'noto-odia' };
 // Only what THIS lesson uses: its two models, the UI pictures, fonts, and voice clips whose key is a key of strings.json
 // (old clips left in the manifest from the template are never downloaded or played).
-const MODELS = ['assets/models/site.glb.json', 'assets/models/module_hero.glb.json'];
+const MODELS = ['assets/models/site.glb', 'assets/models/module_hero.glb'];
 export function lessonFiles(sizes, manifest, lang, opus, S) {
   const all = Object.keys(sizes), f = [];
   f.push(...MODELS, ...all.filter(p => p.startsWith('assets/img/controls/') || p.startsWith('assets/img/ConveGenius') || p.startsWith('assets/img/nb/')));
   f.push(...all.filter(p => p.includes('/fonts/poppins-')));
   if (SCRIPT_FONT[lang]) f.push(`assets/fonts/${SCRIPT_FONT[lang]}.woff2`);
   const keys = S && S.en ? S.en : null;
-  for (const [k, clip] of Object.entries((manifest && manifest[lang]) || {})) if (!keys || k in keys) f.push('assets/audio/' + (opus ? clip : clip.replace(/\.opus$/, '.m4a')));
+  for (const [k, clip] of Object.entries((manifest && manifest[lang]) || {})) if (!keys || k.split('#')[0] in keys) f.push('assets/audio/' + (opus ? clip : clip.replace(/\.opus$/, '.m4a')));
   return f.filter(p => p in sizes);
 }

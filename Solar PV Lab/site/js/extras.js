@@ -81,30 +81,99 @@ function mats() {
     alu: mat(0xc9ced3, { metalness: .85, roughness: .3 }), yellow: mat(0xe7b416, { roughness: .5 }), ladder: mat(0xaab1b8, { metalness: .7, roughness: .4 }),
     ghost: new THREE.MeshBasicMaterial({ color: 0x22e4ff, transparent: true, opacity: .34, depthWrite: false, toneMapped: false }),
     ghostEdge: new THREE.LineBasicMaterial({ color: 0x8ff3ff, transparent: true, opacity: .9, toneMapped: false }),
-    hi: null,
+    ghostX: new THREE.MeshBasicMaterial({ color: 0x22e4ff, transparent: true, opacity: .34, depthWrite: false, depthTest: false, toneMapped: false }),
   });
 }
 
 // ---- props --------------------------------------------------------------------------------------------------------------------------
-function ppeCrate() {
-  const g = new THREE.Group(); g.name = 'x.ppe';
-  g.add(at(box(1.0, .42, .6, M.wood), 0, .21, 0));
+export const PPE = ['helmet', 'gloves', 'shoes', 'harness'];
+function ppeCrate() {                                                 // a crate with four separate items: each one is tapped (worn) on its own
+  const g = new THREE.Group(); g.name = 'x.ppe'; X.ppe = {};
+  g.add(at(box(1.5, .42, .62, M.wood), 0, .21, 0));
+  const item = (id, o) => { o.userData.pickId = 'ppe:' + id; const hit = new THREE.Mesh(new THREE.BoxGeometry(.4, .4, .5), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = .1; o.add(hit); X.ppe[id] = o; g.add(o); };
   const h = new THREE.Group();                                       // helmet: dome + brim + ridge
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(.15, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), M.helmet); dome.castShadow = true;
-  const brim = cyl(.19, .19, .012, M.helmet, 32); brim.scale.z = .85; const ridge = box(.03, .03, .26, M.helmet); at(ridge, 0, .14, 0);
-  h.add(dome, brim, ridge); at(h, -.28, .43, 0); g.add(h);
-  [-.02, .14].forEach((x, i) => {                                    // gloves: palm + fingers + cuff
-    const gl = new THREE.Group(); gl.add(at(box(.11, .03, .14, M.glove), 0, 0, 0));
-    for (let f = 0; f < 4; f++) gl.add(at(box(.022, .025, .09, M.glove), -.04 + f * .027, 0, -.11));
-    gl.add(at(box(.13, .035, .1, M.glove), 0, 0, .11)); gl.rotation.y = i ? -.3 : .25; at(gl, x, .44, i ? .1 : -.08); g.add(gl);
-  });
-  [.32, .46].forEach(z => {                                          // safety shoes beside the crate
-    const s = new THREE.Group(); s.add(at(box(.12, .05, .3, M.sole), 0, .025, 0), at(box(.11, .1, .28, M.boot), 0, .1, .01), at(box(.1, .12, .1, M.boot), 0, .2, .09));
-    at(s, .62, 0, z - .4); g.add(s);
-  });
-  g.traverse(o => { o.userData.pickId = o.userData.pickId || null; }); g.userData.pickId = 'object:ppe';
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(.17, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), M.yellow); dome.castShadow = true;
+  const brim = cyl(.215, .215, .014, M.yellow, 32); brim.scale.z = .88; h.add(dome, brim, at(box(.035, .03, .3, M.yellow), 0, .16, 0)); at(h, -.52, .43, 0); item('helmet', h);
+  const gv = new THREE.Group();                                      // insulating gloves: palm + fingers + cuff
+  [-.09, .09].forEach((x, i) => {
+    const gl = new THREE.Group(); gl.add(at(box(.12, .035, .15, M.glove), 0, 0, 0));
+    for (let f = 0; f < 4; f++) gl.add(at(box(.024, .03, .1, M.glove), -.045 + f * .03, 0, -.12));
+    gl.add(at(box(.14, .045, .13, M.glove), 0, 0, .13)); gl.rotation.y = i ? -.18 : .18; at(gl, x, 0, 0); gv.add(gl);
+  }); at(gv, -.14, .445, .02); item('gloves', gv);
+  const sh = new THREE.Group();                                      // safety shoes
+  [-.085, .085].forEach(x => { const s = new THREE.Group(); s.add(at(box(.12, .04, .31, M.sole), 0, .02, 0), at(box(.11, .09, .29, M.boot), 0, .085, 0), at(box(.1, .13, .12, M.boot), 0, .19, -.08), at(box(.112, .05, .07, M.steel), 0, .07, .12)); at(s, x, 0, 0); sh.add(s); });
+  at(sh, .23, .42, 0); item('shoes', sh);
+  const hn = new THREE.Group(), strap = mat(0xff5a1f, { roughness: .7 });     // full-body harness: shoulder + leg loops, waist belt, D-ring
+  const loop = (r, x, y, sx, sy) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, .016, 8, 32), strap); t.scale.set(sx, sy, 1); t.castShadow = true; at(t, x, y, 0); hn.add(t); };
+  loop(.12, -.065, .42, .65, 1.15); loop(.12, .065, .42, .65, 1.15); loop(.1, -.07, .12, .72, 1); loop(.1, .07, .12, .72, 1);
+  hn.add(at(box(.3, .05, .035, strap), 0, .25, 0), at(box(.07, .06, .045, M.steel), 0, .25, .01)); const ring = new THREE.Mesh(new THREE.TorusGeometry(.03, .008, 8, 20), M.steel); at(ring, 0, .43, .03); hn.add(ring);
+  hn.rotation.x = -.12; at(hn, .57, .41, 0); item('harness', hn);
+  g.userData.pickId = 'object:ppe';
   return g;
 }
+export function setPpe(worn) { for (const k in X.ppe || {}) X.ppe[k].visible = !worn.includes(k); sc.wake(); }
+// earthing that can be seen: green-yellow bonding between the frames, a green-yellow down lead to the DC earth pit (copper electrode,
+// clamp, sign), and the AC earth from the inverter and ACDB to its own pit
+function stripeTex() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 8; const k = c.getContext('2d');
+  k.fillStyle = '#1f9d3a'; k.fillRect(0, 0, 64, 8); k.fillStyle = '#ffd21f'; k.fillRect(0, 0, 26, 8);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function earthTube(pts, r = .016) {
+  const c = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', .08), t = stripeTex(); t.repeat.set(Math.max(1, Math.round(c.getLength() / .14)), 1);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(c, Math.max(12, Math.round(c.getLength() * 24)), r, 8), new THREE.MeshStandardMaterial({ map: t, roughness: .5 })); m.castShadow = true; return m;
+}
+export function textPlate(text, { w = 128, h = 64, bg = '#0c7a33', fg = '#fff', px = 40 } = {}) {
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const k = c.getContext('2d'); k.scale(2, 2);
+  k.fillStyle = bg; k.beginPath(); k.roundRect(1, 1, w - 2, h - 2, 10); k.fill(); k.lineWidth = 3; k.strokeStyle = fg; k.stroke();
+  k.fillStyle = fg; k.font = `700 ${px}px Poppins, sans-serif`; k.textAlign = 'center'; k.textBaseline = 'middle'; const tw = k.measureText(text).width; if (tw > w - 16) k.font = `700 ${Math.floor(px * (w - 16) / tw)}px Poppins, sans-serif`; k.fillText(text, w / 2, h / 2 + px * .06);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function earthPit(label) {
+  const g = new THREE.Group();
+  [[0, -.24, .56, .08], [0, .24, .56, .08], [-.24, 0, .08, .4], [.24, 0, .08, .4]].forEach(([x, z, w, d]) => g.add(at(box(w, .1, d, M.concrete), x, .05, z)));
+  g.add(at(box(.4, .01, .4, M.black), 0, .012, 0), at(cyl(.02, .02, .22, M.copper), 0, .11, 0), at(box(.075, .035, .05, M.copper), 0, .16, 0));
+  const lid = at(box(.5, .035, .5, M.grey), .44, .15, -.12); lid.rotation.z = -.42; g.add(lid);
+  const post = at(cyl(.012, .012, .52, M.steel), -.3, .26, -.3), sign = new THREE.Mesh(new THREE.PlaneGeometry(.38, .17), new THREE.MeshBasicMaterial({ map: textPlate(label, { w: 144, h: 64, px: 30 }), side: THREE.DoubleSide, toneMapped: false }));
+  at(sign, -.3, .56, -.29); g.add(post, sign); return g;
+}
+export const EARTH_AT = { dc: [-5.35, 0, 1.75], ac: [-3.45, 0, -4.35] };
+function earthing() {
+  const g = new THREE.Group(); g.name = 'x.earth';
+  const [px, , pz] = EARTH_AT.dc; const pit = at(earthPit('DC EARTH'), px, 0, pz); g.add(pit);
+  const array = new THREE.Group(); X.earthLead = array; g.add(array);       // follows the array: hidden while the array is turned or moved
+  array.add(earthTube([V(-4.6, .43, 1.17), V(-4.66, .3, 1.2), V(-4.7, .05, 1.3), V(-5.0, .03, 1.62), V(px + .2, .11, pz), V(px + .02, .17, pz)], .02));
+  for (let i = 0; i < 7; i++) { const x = -4.61 + 1.154 * (i + 1) - .01; array.add(earthTube([V(x - .13, .455, 1.155), V(x - .07, .385, 1.185), V(x + .07, .385, 1.185), V(x + .13, .455, 1.155)], .012)); }
+  const [ax, , az] = EARTH_AT.ac, apit = at(earthPit('AC EARTH'), ax, 0, az); apit.children[apit.children.length - 1].rotation.y = Math.PI / 2; g.add(apit);
+  g.add(earthTube([V(-4.17, 1.2, -3.28), V(-4.13, .9, -3.3), V(-4.13, .1, -3.36), V(-3.9, .03, -3.8), V(ax - .2, .11, az + .05), V(ax, .17, az)], .016));
+  g.add(earthTube([V(-5.36, 1.12, -2.43), V(-5.3, .96, -2.42), V(-4.3, .93, -2.42), V(-4.14, .9, -2.5), V(-4.13, .86, -3.24)], .013));
+  g.userData.pickId = 'component:earthing'; return g;
+}
+// handheld tester (multimeter, earth tester, megger) with a live display and two probe leads
+function tester() {
+  const g = new THREE.Group(); g.name = 'x.tester'; const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160;
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const body = new THREE.Group();
+  body.add(at(box(.17, .27, .045, M.yellow), 0, 0, 0), at(box(.15, .25, .05, M.black), 0, 0, 0)); const scr = new THREE.Mesh(new THREE.PlaneGeometry(.135, .084), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false }));
+  at(scr, 0, .065, .0265); const dial = cyl(.035, .035, .012, M.grey, 24); dial.rotation.x = Math.PI / 2; at(dial, 0, -.05, .03); body.add(scr, dial); g.add(body);
+  X.tester = { g, body, cv, tx, leads: new THREE.Group() }; g.add(X.tester.leads); return g;
+}
+export function showTester(o) {                                        // { at, az, a, b, text, unit, ok } or null
+  const T = X.tester; if (!T) return; T.g.visible = !!o; T.leads.clear(); if (!o) { sc.wake(); return; }
+  T.body.position.set(...o.at); T.body.rotation.set(0, o.az * Math.PI / 180, 0); T.body.scale.setScalar(o.k || 1);
+  const from = V(0, -.13 * (o.k || 1), 0).applyEuler(T.body.rotation).add(T.body.position);
+  [[o.a, M.red], [o.b, M.black]].forEach(([p, m]) => { const q = V(...p), mid = from.clone().lerp(q, .5); mid.y -= .05; T.leads.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([from, mid, q]), 24, .006, 6), m)); const tip = new THREE.Mesh(new THREE.SphereGeometry(.014, 10, 8), m); tip.position.copy(q); T.leads.add(tip); });
+  const k = T.cv.getContext('2d'); k.fillStyle = o.ok ? '#c9f7c0' : '#d5dccb'; k.fillRect(0, 0, 256, 160); k.fillStyle = '#10201a'; k.textAlign = 'center'; k.textBaseline = 'middle';
+  k.font = '700 74px Poppins, monospace'; k.fillText(o.text, 128, 68); k.font = '600 34px Poppins, monospace'; k.fillText(o.unit, 128, 128); T.tx.needsUpdate = true; sc.wake();
+}
+// the arrow over the thing to tap: always on top, always the same size on screen, bouncing
+function arrowSprite() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(64, 122); x.lineTo(20, 70); x.lineTo(46, 70); x.lineTo(46, 8); x.lineTo(82, 8); x.lineTo(82, 70); x.lineTo(108, 70); x.closePath();
+  x.fillStyle = '#ffb81c'; x.fill(); x.lineWidth = 8; x.strokeStyle = '#fff'; x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false, sizeAttenuation: false })); s.center.set(.5, 0); s.scale.set(.056, .056, 1); s.renderOrder = 30; s.userData.noPick = true; s.visible = false; return s;
+}
+export function pointAt(fn) { X.pointFn = fn || null; if (X.arrow) X.arrow.visible = !!fn; sc.wake(); }
 function lightningArrester() {
   const g = new THREE.Group(); g.name = 'x.la';
   g.add(at(box(.3, .06, .3, M.galv), 0, .03, 0));
@@ -128,9 +197,9 @@ function damagedCable() {
   const g = new THREE.Group();
   const pts = [V(-1.2, .03, 0), V(-.5, .03, .12), V(0, .035, 0), V(.5, .03, -.1), V(1.1, .03, .05)];
   const c = new THREE.CatmullRomCurve3(pts);
-  const tube = new THREE.Mesh(new THREE.TubeGeometry(c, 60, .016, 8), M.red); tube.castShadow = true; g.add(tube);
-  const bare = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-.06, .036, .01), V(0, .037, 0), V(.07, .036, -.01)]), 10, .011, 8), M.copper); g.add(bare);
-  for (let k = 0; k < 7; k++) { const s = at(cyl(.0015, .0015, .05, M.copper, 4), (k - 3) * .012, .05, 0); s.rotation.z = (k - 3) * .25; s.rotation.x = .4; g.add(s); }
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(c, 60, .034, 8), M.red); tube.castShadow = true; g.add(tube);
+  const bare = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-.13, .042, .02), V(0, .045, 0), V(.14, .042, -.02)]), 12, .03, 8), M.copper); g.add(bare);
+  for (let k = 0; k < 7; k++) { const s = at(cyl(.004, .004, .13, M.copper, 5), (k - 3) * .03, .1, 0); s.rotation.z = (k - 3) * .25; s.rotation.x = .4; g.add(s); }
   return g;
 }
 function walkwayClutter() {
@@ -146,7 +215,7 @@ function cabinetDoor() {                                             // the ACDB
   const w = b.max.z - b.min.z, h = b.max.y - b.min.y;
   const door = box(.012, h * .96, w * .96, M.cabinet); at(door, 0, 0, w * .48); hinge.add(door);
   hinge.position.set(b.max.x + .008, (b.min.y + b.max.y) / 2, b.min.z + w * .02); hinge.rotation.y = -1.9;
-  const live = box(.004, h * .5, w * .5, mat(0x7a2b2b, { emissive: 0x3a0d0d })); at(live, b.max.x + .002, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
+  const live = box(.004, h * .5, w * .5, mat(0xb3261e, { emissive: 0x8a1410 })); at(live, b.max.x + .002, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
   const g = new THREE.Group(); g.add(hinge, live); g.name = 'x.door'; g.userData.pickId = 'hazard:cabinet';
   return g;
 }
@@ -159,11 +228,11 @@ function markerTex(found) {
   x.fillStyle = '#fff'; x.font = '800 78px Poppins, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(found ? '✓' : '!', 64, 70);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const TEX = {};
+const TEX = {}, MK = .03;                                            // markers keep one size on screen, near or far
 function marker(id, pos) {
   TEX.no = TEX.no || markerTex(false); TEX.ok = TEX.ok || markerTex(true);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.no, depthTest: false, transparent: true, toneMapped: false }));
-  s.scale.set(.42, .42, 1); s.position.copy(pos); s.renderOrder = 10; s.userData.pickId = 'hazard:' + id; s.userData.base = pos.clone();
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.no, depthTest: false, transparent: true, toneMapped: false, sizeAttenuation: false }));
+  s.scale.set(MK, MK, 1); s.position.copy(pos); s.renderOrder = 10; s.userData.pickId = 'hazard:' + id; s.userData.base = pos.clone();
   return s;
 }
 
@@ -176,6 +245,8 @@ export function init() {
   add('ppe', at(ppeCrate(), -7.35, 0, -1.05), false);
   // lightning arrester on the south-east corner, above everything on the roof, with its own earth pit
   const la = add('la', at(lightningArrester(), 8.25, .93, 6.25), true); la.rotation.y = Math.PI;
+  add('earthing', earthing(), true); add('tester', tester(), false);
+  X.arrow = arrowSprite(); root.add(X.arrow); X.root = root;
   // hazards (s02)
   const hz = add('hazards', new THREE.Group(), false);
   const lad = at(ladder(), -5.4, 0, -1.75); hz.add(lad); lad.userData.pickId = 'hazard:edge';
@@ -183,9 +254,9 @@ export function init() {
   for (let k = 0; k < 10; k++) edgeTape.add(at(box(.5, .012, .06, k % 2 ? M.yellow : M.black), -8.75 + k * .5, 2.91, -2.03));
   edgeTape.userData.pickId = 'hazard:edge'; hz.add(edgeTape);
   const cab = cabinetDoor(); if (cab) hz.add(cab);
-  const dc = at(damagedCable(), -2.6, 0, -2.05); dc.userData.pickId = 'hazard:cable'; hz.add(dc);
+  const dc = at(damagedCable(), 1.5, 0, 2.35); dc.userData.pickId = 'hazard:cable'; hz.add(dc);
   const ob = at(walkwayClutter(), -3.2, 0, 2.6); ob.userData.pickId = 'hazard:obstruction'; hz.add(ob);
-  const mpos = { edge: V(-6.4, 3.45, -2.05), cabinet: V(-3.95, 1.95, -3.35), cable: V(-2.6, .55, -2.05), panel: V(4.05, 1.55, 0), obstruction: V(-3.2, .75, 2.6) };
+  const mpos = { edge: V(-6.4, 3.45, -2.05), cabinet: V(-3.95, 1.95, -3.35), cable: V(1.5, .4, 2.35), panel: V(4.05, 1.55, 0), obstruction: V(-3.2, .75, 2.6) };
   for (const k in mpos) { const m = marker(k, mpos[k]); X.markers[k] = m; hz.add(m); }
   // training bench (s08): a table on the open south-west roof, two modules lying on it, a terminal board and a meter
   add('bench', makeBench(), false);
@@ -199,25 +270,37 @@ export function init() {
 function tick() {
   const T = (performance.now() - X.t0) / 1000;
   let busy = false;
-  if (X.groups.hazards && X.groups.hazards.visible) { for (const k in X.markers) { const m = X.markers[k]; if (!m.userData.found) { const s = .42 * (1 + .12 * Math.sin(T * 4)); m.scale.set(s, s, 1); } m.position.y = m.userData.base.y + .05 * Math.sin(T * 2 + k.length); } busy = true; }
-  if (X.ghosts.length) { M.ghost.opacity = .26 + .16 * (.5 + .5 * Math.sin(T * 3.4)); busy = true; }
-  if (X.hi.length && M.hi) { M.hi.emissiveIntensity = .55 + .35 * Math.sin(T * 4); busy = true; }
+  if (X.groups.hazards && X.groups.hazards.visible) { for (const k in X.markers) { const m = X.markers[k]; if (!m.userData.found) { const s = MK * (1 + .12 * Math.sin(T * 4)); m.scale.set(s, s, 1); } m.position.y = m.userData.base.y + .05 * Math.sin(T * 2 + k.length); } busy = true; }
+  if (X.ghosts.length) { M.ghost.opacity = M.ghostX.opacity = .3 + .3 * (.5 + .5 * Math.sin(T * 3.4)); busy = true; }
+  if (X.hi.length) { const e = .16 + .12 * Math.sin(T * 4); X.hi.forEach(h => { if (h.c.emissive) h.c.emissiveIntensity = e; }); if (X.hiBox) X.hiBox.material.opacity = .6 + .4 * Math.sin(T * 4); busy = true; }
   if (X.drop) { const k = Math.min(1, (performance.now() - X.drop.t) / 650), e = 1 - Math.pow(1 - k, 3); X.drop.list.forEach(d => { d.o.position.y = d.y0 + (1 - e) * .7; }); if (k >= 1) X.drop = null; busy = true; }
   if (X.flow.on) { X.flow.step(T); busy = true; }
+  if (X.arrow && X.pointFn) { const p = X.pointFn(); if (p) { X.arrow.visible = true; X.arrow.position.copy(p); X.arrow.center.y = -.12 - .22 * Math.abs(Math.sin(T * 3)); } else X.arrow.visible = false; busy = true; }
+  if (X.earthLead) { const b = sc.node('array.base'); X.earthLead.visible = X.site === 'A' && (!b || Math.abs(b.rotation.y) < .01); }
+  if (X.root) X.root.visible = sc.S.mode !== 'hero';                         // the module on its stage: no rooftop props around it
   if (busy) sc.wake(120);
 }
 
 // ---- show / hide / highlight -------------------------------------------------------------------------------------------------------
 export function show(name, on) { const g = X.groups[name]; if (g) g.visible = !!on; sc.wake(); }
-export function hazardFound(id, on = true) { const m = X.markers[id]; if (!m) return; m.userData.found = on; m.material.map = on ? TEX.ok : TEX.no; m.scale.set(.36, .36, 1); m.material.needsUpdate = true; sc.wake(); }
+export function hazardFound(id, on = true) { const m = X.markers[id]; if (!m) return; m.userData.found = on; m.material.map = on ? TEX.ok : TEX.no; m.scale.set(MK * .85, MK * .85, 1); m.material.needsUpdate = true; sc.wake(); }
 export function resetHazards() { for (const k in X.markers) hazardFound(k, false); }
 // emissive pulse on the meshes of the given lesson ids (or node names)
+// The part keeps its own material (labels, screen, texture stay readable): a light cyan tint + a glowing outline round small parts.
+const TINT = new THREE.Color(0x0dd3ef);
 export function highlight(ids = []) {
-  X.hi.forEach(({ o, m }) => { o.material = m; }); X.hi = [];
+  X.hi.forEach(({ o, m, c }) => { if (o.material === c) o.material = m; else if (o.userData.mat0 === c) o.userData.mat0 = m; c.dispose(); }); X.hi = [];
+  if (X.hiBox) { X.hiBox.removeFromParent(); X.hiBox.geometry.dispose(); X.hiBox.material.dispose(); X.hiBox = null; }
   if (!ids.length) { sc.wake(); return; }
-  M.hi = M.hi || new THREE.MeshStandardMaterial({ color: 0xbff8ff, emissive: 0x0dd3ef, emissiveIntensity: .7, roughness: .5 });
-  const objs = ids.flatMap(id => objectsOf(id));
-  objs.forEach(o => o.traverse(m => { if (m.isMesh && m.visible && !m.userData.noHi && !(m.material && m.material.userData && m.material.userData.ov)) { X.hi.push({ o: m, m: m.material }); m.material = M.hi; } }));
+  const objs = ids.flatMap(id => objectsOf(id)), b = new THREE.Box3();
+  objs.forEach(o => { b.union(new THREE.Box3().setFromObject(o)); o.traverse(m => {
+    if (!m.isMesh || !m.visible || m.userData.noHi || Array.isArray(m.material) || !m.material.emissive || (m.material.userData && m.material.userData.ov)) return;
+    const c = m.material.clone(); c.onBeforeCompile = m.material.onBeforeCompile; c.customProgramCacheKey = m.material.customProgramCacheKey;
+    c.color.lerp(TINT, .3); c.emissive.copy(TINT); c.emissiveMap = null; c.emissiveIntensity = .18; X.hi.push({ o: m, m: m.material, c }); m.material = c; }); });
+  if (!b.isEmpty() && b.getSize(new THREE.Vector3()).length() < 3.2) {
+    b.expandByScalar(.03); const s = b.getSize(new THREE.Vector3()); X.hiBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s.x, s.y, s.z)), new THREE.LineBasicMaterial({ color: 0x22e4ff, transparent: true, depthTest: false, toneMapped: false }));
+    b.getCenter(X.hiBox.position); X.hiBox.renderOrder = 20; X.hiBox.userData.noPick = true; X.root.add(X.hiBox);
+  }
   sc.wake();
 }
 // world objects of a lesson id
@@ -225,7 +308,9 @@ export function objectsOf(id) {
   const out = [];
   if (id.startsWith('module:')) { const o = sc.node('array.M0' + id.slice(8)); if (o) out.push(o); return out; }
   if (id.startsWith('hazard:')) { X.groups.hazards && X.groups.hazards.traverse(o => { if (o.userData.pickId === id && !o.isSprite) out.push(o); }); return out; }
+  if (id === 'conn:S2') return ['bos.mc4.S2.pos'].map(n => sc.node(n)).filter(Boolean);
   if (id === 'component:la') return X.groups.la ? [X.groups.la] : [];
+  if (id === 'component:earthing' && X.groups.earthing) out.push(X.groups.earthing);
   if (id === 'object:ppe') return X.groups.ppe ? [X.groups.ppe] : [];
   TAGS.forEach(([n, tid]) => { if (tid === id) { const o = sc.node(n); if (o) out.push(o); } });
   if (id === 'component:module') for (let i = 1; i <= 8; i++) { const o = sc.node('array.M0' + i); if (o) out.push(o); }
@@ -245,27 +330,29 @@ export function setSite(s) {
 
 // ---- guided installation: hidden parts, ghost target, drop-in ---------------------------------------------------------------------
 export const PART_NODES = {
-  ballast: ['array.legs'], structure: ['array.rails'], earth: ['bos.earth'], la: ['x.la'],
+  ballast: ['array.legs'], structure: ['array.rails'], earth: ['bos.earth', 'x.earth'], la: ['x.la'],
   'str:0': ['bos.cable.S1.array', 'bos.mc4.S1.pos', 'bos.mc4.S1.neg'], 'str:1': ['bos.cable.S2.array', 'bos.mc4.S2.pos', 'bos.mc4.S2.neg'],
   ajb: ['bos.junction', 'bos.cable.S1.drop', 'bos.cable.S2.drop'], dcdb: ['bos.dcdb', 'bos.tray', 'bos.cable.S1', 'bos.cable.S2'],
   inverter: ['bos.inverter'], acdb: ['bos.acdb', 'bos.conduits'], meter: ['bos.meter'],
 };
 for (let i = 1; i <= 8; i++) PART_NODES['mod:M' + i] = ['array.M0' + i];
-const nodeOf = n => n === 'x.la' ? X.groups.la : sc.node(n);
+const nodeOf = n => n === 'x.la' ? X.groups.la : n === 'x.earth' ? X.groups.earthing : sc.node(n);
+const SEE_THROUGH = /^(earth|str:|ajb|dcdb|inverter|acdb|meter)/;       // small or tucked-away parts: their glow shows through whatever is in front
 export const ALL_PARTS = Object.keys(PART_NODES);
 // installed: Set of part keys; target: { id, parts: [...] } -> ghost of those parts, tappable as 'build:<id>'
 export function setBuild(state) {
   clearGhosts();
-  if (!state) { ALL_PARTS.forEach(p => PART_NODES[p].forEach(n => { const o = nodeOf(n); if (o) o.visible = true; })); if (X.groups.la) X.groups.la.visible = true; sc.wake(); return; }
+  if (!state) { ALL_PARTS.forEach(p => PART_NODES[p].forEach(n => { const o = nodeOf(n); if (o) o.visible = true; })); if (X.groups.la) X.groups.la.visible = true; X.earthLead.parent.visible = true; sc.wake(); return; }
   ALL_PARTS.forEach(p => PART_NODES[p].forEach(n => { const o = nodeOf(n); if (o) o.visible = state.installed.has(p); }));
   const tg = state.target;
-  if (tg && tg.parts) tg.parts.forEach(p => PART_NODES[p].forEach(n => { const o = nodeOf(n); if (o) ghostOf(o, 'build:' + tg.id); }));
+  if (tg && tg.parts) tg.parts.forEach(p => PART_NODES[p].forEach(n => { const o = nodeOf(n); if (o) ghostOf(o, 'build:' + tg.id, SEE_THROUGH.test(p)); }));
   sc.wake();
 }
-function ghostOf(o, pickId) {
+function ghostOf(o, pickId, through) {
   const g = o.clone(true); g.visible = true;
-  g.traverse(m => { m.visible = true; if (m.isMesh) { m.material = M.ghost; m.castShadow = false; m.receiveShadow = false; m.userData.noHi = true; } });
+  g.traverse(m => { m.visible = true; if (m.isMesh) { m.material = through ? M.ghostX : M.ghost; m.renderOrder = 15; m.castShadow = false; m.receiveShadow = false; m.userData.noHi = true; } });
   g.userData.pickId = pickId; g.userData.ghost = true;
+  if (pickId === 'build:earth') { X.ghosts.push(g); o.parent.add(g); return; }     // no hit box round the whole array: the pit and the leads are the tap target
   // a fat invisible hit box so a thin cable or a small box is easy to tap
   const b = new THREE.Box3().setFromObject(o); if (!b.isEmpty()) {
     const s = b.getSize(new THREE.Vector3()).max(V(.25, .25, .25)), c = b.getCenter(new THREE.Vector3());
@@ -287,6 +374,8 @@ function termMesh(label, pos, parent, ctx) {
   const g = new THREE.Group(); g.position.copy(pos);
   const k = cyl(.03, .03, .05, plus ? M.red : M.black, 16); k.position.y = .025; g.add(k);
   const hit = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = .03; g.add(hit);
+  const big = ctx === 'roof' ? .3 : .17, tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: textPlate(label.replace('IN', 'IN ').replace('-', '\u2212'), { w: 110, h: 56, px: 34, bg: plus ? '#b3261e' : '#15181d' }), transparent: true, depthTest: false, toneMapped: false }));
+  tag.scale.set(big, big * .51, 1); tag.position.set(0, ctx === 'roof' ? .2 : .14, 0); tag.renderOrder = 12; g.add(tag);
   g.userData.pickId = 'term:' + ctx + ':' + label; parent.add(g); X.terms[ctx][label] = g; return g;
 }
 export function termWorld(ctx, label) { const g = X.terms[ctx][label]; return g ? g.getWorldPosition(new THREE.Vector3()).add(V(0, .05, 0)) : new THREE.Vector3(); }
@@ -302,6 +391,9 @@ export function setCables(ctx, cables, show = true) {
     const col = a.endsWith('-') && b.endsWith('-') ? M.black : M.red;
     const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p, mid, q), 24, ctx === 'roof' ? .014 : .012, 6), a.endsWith('+') || b.endsWith('+') ? (a.endsWith('-') || b.endsWith('-') ? M.red : M.red) : col);
     t.userData.pickId = 'cable:' + ctx + ':' + i; t.castShadow = true; g.add(t);
+    // a wide invisible sleeve (not over the terminals) makes one single cable easy to tap
+    const mk = f => new THREE.Vector3().lerpVectors(p, mid, f).lerp(new THREE.Vector3().lerpVectors(mid, q, f), f);
+    const hit = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([.2, .35, .5, .65, .8].map(mk)), 16, ctx === 'roof' ? .06 : .04, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.userData.pickId = t.userData.pickId; g.add(hit);
   });
   sc.wake();
 }
@@ -365,3 +457,12 @@ function makeFlow() {
 }
 export function setFlow(on, speed = 1) { X.flow.on = !!on; X.flow.group.visible = !!on; X.flow.speed = speed; sc.wake(); }
 export function routePoint(sec) { return ROUTE[ROUTE_AT[sec]].clone(); }
+
+// the meshes a label belongs to, from its pick id (a build target: its ghost while it is still to be fitted, else the fitted part)
+export function meshesFor(id) {
+  if (!id) return [];
+  if (id.startsWith('ppe:')) return [X.ppe[id.slice(4)]];
+  if (id.startsWith('build:')) { const k = id.slice(6), g = []; sc.scene.traverse(o => { if (o.userData.ghost && o.userData.pickId === id) g.push(o); }); return g.length ? g : (PART_NODES[k] || []).map(nodeOf).filter(Boolean); }
+  if (id === 'hazard:panel') return objectsOf('module:M8');
+  return objectsOf(id);
+}

@@ -11,7 +11,7 @@ import { sfx } from './sfx.js';
 import { fsSupported, isFullscreen, docFullscreen, isIOS, enterFullscreen, exitFullscreen, onFullscreenChange, standalone } from './fullscreen.js';
 import { asset, preload, lessonFiles } from './preload.js';
 import { XAPI, screen as xScreen, question as xQuestion, tapObj } from './xapi.js';
-import { begin, rerender, devSkip, replayStep, restartDemo, narrateNow } from './flow.js';
+import { filmDone, begin, rerender, devSkip, replayStep, restartDemo, narrateNow } from './flow.js';
 import { F } from './fstate.js';
 
 let tour = null;
@@ -140,7 +140,7 @@ export const startFlow = () => {
   tour = tour || new Tour();
   state.tourActive = true;
   tour.onEnd = () => { state.tourDone = true; state.tourActive = false; narrateNow(); };
-  setTimeout(() => tour.start(), 600);
+  filmDone().then(() => setTimeout(() => tour.start(), 600));            // film first, then the short tour of the buttons
 };
 // toolbar "replay": restart this step (stall demo: restart the whole route for the next visitor)
 const replayFromTour = () => {

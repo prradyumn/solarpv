@@ -55,16 +55,18 @@ export class Labels {
     const H = innerHeight, W = innerWidth, k = Math.max(.75, Math.min(1.35, 1.15 * H / 900));
     if (k !== this.k) { this.k = k; this.box.style.setProperty('--label-k', k + 'px'); this.dirty = true; }
     if (this.layout === 'column') return this.updateColumn(H, W);
-    const minX = this.keepOut ? this.keepOut() : 0, top = (W <= 820 ? 104 : 84);
+    const minX = this.keepOut ? this.keepOut() : 0, sd = document.getElementById('side'), sr = sd && !sd.hidden && W > 760 ? sd.getBoundingClientRect() : null, maxX = sr && sr.width ? sr.left - 4 : W, top = (W <= 820 ? 104 : 84);
     const rows = [];
+    let mx = 0, mn = 0; if (this.items.length > 5) { for (const l of this.items) if (!l.faded) { mx += sc.project(l.cfg.pos()).x; mn++; } mx /= mn || 1; }   // many names close together: fan them out sideways
     for (const l of this.items) {
-      const q = sc.project(l.cfg.pos());
+      const q = sc.project(l.cfg.pos()); if (l.cfg.pos.hidden && !l.cfg.always) q.vis = false;      // its part is behind the model: so is the label
       const bw = l.el.offsetWidth || 80, h = l.el.offsetHeight || 26;
       let x, y;
       if (this.layout === 'column') { x = (this.colX ? this.colX() : W * .72) + bw / 2; y = q.y; }
-      else { x = q.x; y = q.y - this.lift; }
-      x = Math.min(Math.max(x, minX + bw / 2 + 8), W - bw / 2 - 8); y = Math.min(Math.max(y, top + h / 2), H - 90);
-      rows.push({ l, q, x, y, bw, h });
+      else { x = q.x + (mn > 5 ? Math.max(-150, Math.min(150, (q.x - mx) * 1.1)) : 0); y = q.y - (l.cfg.lift || (l.cyan ? Math.max(90, this.lift) : this.lift)); }
+      x = Math.min(Math.max(x, minX + bw / 2 + 8), maxX - bw / 2 - 8); y = Math.min(Math.max(y, top + h / 2), H - 90);
+      if (q.x < minX - 4 || q.x > maxX + 4) q.vis = false;                 // its part is behind a card: no label squeezed to the edge
+      if (q.vis && !l.faded) rows.push({ l, q, x, y, bw, h }); else [l.el, l.knob, l.line].forEach(e => { e.style.visibility = 'hidden'; });
     }
     if (this.layout === 'column') {                                  // de-overlap vertically, keeping the order of the anchors
       rows.sort((a, b) => a.q.y - b.q.y);
@@ -75,7 +77,9 @@ export class Labels {
       rows.sort((a, b) => b.y - a.y);
       const placed = [];
       for (const r of rows) {
-        for (let guard = 0; guard < 12; guard++) {
+        for (let guard = 0; guard < 30; guard++) {
+          const dot = rows.find(p => p !== r && p.q.vis && Math.abs(p.q.x - r.x) < r.bw / 2 + 7 && Math.abs(p.q.y - r.y) < r.h / 2 + 7);      // never on top of another part's dot
+          if (dot) { r.y = dot.q.y - r.h / 2 - 10; continue; }
           const hit = placed.find(p => Math.abs(p.x - r.x) < (p.bw + r.bw) / 2 + 6 && Math.abs(p.y - r.y) < (p.h + r.h) / 2 + 4);
           if (!hit) break; r.y = hit.y - (hit.h + r.h) / 2 - 6;
         }
