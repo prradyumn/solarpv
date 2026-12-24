@@ -19,9 +19,9 @@ You are taking over **Solar PV Lab**, a finished, working 3D training simulation
   - **Diagnose** s12–s13: follow the energy from array to grid (DC/AC waveforms), then a fault mission with evidence-gated diagnosis and a remedy.
   - **Assess** s14: a new mission with fewer hints.
   - Each step has tasks and a check for understanding (`js/cfu.js`); Next is never locked (24 Dec 2026). End: score with 3 stars, "What you learned" (7 tiles), trainer report (6 weighted competencies).
-  - Modes: `?mode=demo` = 8-step stall demo d0–d7 in Gujarati, auto-restart after 75 s idle; `?trainer=1` unlocks every step (`&fault=dust` etc. fixes the mission fault; `&seed=` fixes the random one). Swiftee drawer (chat icon) answers offline with live engine numbers; `window.SolarLab` is the LMS/adapter API.
+  - Modes: `?mode=demo` = 8-step stall demo d0–d7 in Gujarati, auto-restart after 75 s idle; `?trainer=1` unlocks every step (`&fault=dust` etc. fixes the mission fault; `&seed=` fixes the random one). `window.SolarLab` (`site/js/api.js`) is the LMS API. The chat assistant was removed.
   - The old S1–S6 screens (`js/screens.js`) are kept in the code but no longer used.
-- **Languages:** en, hi, gu, mr, te, ta and od. All text is in `site/assets/text/strings.json`. English and Gujarati have voice clips (`site/assets/audio/`); other languages and Swiftee's free replies use browser text-to-speech.
+- **Languages:** en, hi, gu, mr, te, ta and od. All text is in `site/assets/text/strings.json`. English and Gujarati have voice clips (`site/assets/audio/`); other languages use browser text-to-speech.
 - **Tracking:** xAPI statements (`site/js/xapi.js`) and a SwiftPAL bridge, inherited from the ConveGenius "Types of Plants" template whose design system this uses. That design system is navy #030c29, cyan #0dd3ef, yellow pill buttons, Poppins plus Noto fonts, a top banner and a content card.
 
 ## Tech stack (keep it)

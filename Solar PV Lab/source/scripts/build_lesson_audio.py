@@ -32,8 +32,8 @@ def lines(lang):
     for k in ('m.allSolved', 'm.doneCloud', 'm.doneHeat', 'm.doneEarly', 'm.stillLow'):                 # the numbers are on the screen; the voice says the rest
         add(k + '#v', t(k + '.vo'))
     pair('sum.lead', 'sum.title', 'sum.lead')
-    for a, b in (('tWelcome', 'tWelcomeB'), ('tour.panel', 'tour.panelB'), ('tour.side', 'tour.sideB'), ('tour.dock', 'tour.dockB'), ('tour.swiftee', 'tour.swifteeB'), ('tLang', 'tLangB'), ('tTheme', 'tThemeB'), ('tFs', 'tFsB'), ('tReplay', 'tReplayB')): pair(a, a, b)
-    add('tExplore', t('tExplore'))
+    for a, b in (('tWelcome', 'tWelcomeB'), ('tour.panel', 'tour.panelB'), ('tour.side', 'tour.sideB'), ('tour.dock', 'tour.dockB'), ('tLang', 'tLangB'), ('tTheme', 'tThemeB'), ('tFs', 'tFsB'), ('tReplay', 'tReplayB')): pair(a, a, b)
+    add('tExplore', t('tExplore')); add('demo.solar', t('demo.solar'))
     return {k: spoken(v, lang) for k, v in L.items()}
 
 UNITS = {'en': [('MΩ', ' megaohms'), ('Ω', ' ohms'), ('°C', ' degrees Celsius'), ('°', ' degrees'), ('kWh', ' kilowatt hours'), ('kW', ' kilowatts'), ('W/m²', ' watts per square metre'), ('W', ' watts'), ('V', ' volts'), ('A', ' amperes')],

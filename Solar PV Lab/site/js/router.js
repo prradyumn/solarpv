@@ -101,8 +101,7 @@ export function wireChrome() {
   const EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
   const COMPRESS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
   const REPLAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
-  const CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>';
-  $('#theme').innerHTML = MOON; $('#fs').innerHTML = EXPAND; $('#replay').innerHTML = REPLAY; $('#swb').innerHTML = CHAT;
+  $('#theme').innerHTML = MOON; $('#fs').innerHTML = EXPAND; $('#replay').innerHTML = REPLAY;
   const applyTheme = light => {
     document.documentElement.dataset.theme = light ? 'light' : 'dark'; $('#theme').innerHTML = light ? SUN : MOON; sc.setTheme(!light);
     $('#theme').setAttribute('aria-pressed', String(light));
@@ -119,7 +118,7 @@ export function wireChrome() {
   };
   onFullscreenChange(fsIcon); fsIcon();
   $('#replay').onclick = () => { replayFromTour(); };
-  ['#langb', '#theme', '#fs', '#prev', '#next', '#replay', '#swb'].forEach(sel => {
+  ['#langb', '#theme', '#fs', '#prev', '#next', '#replay'].forEach(sel => {
     const b = $(sel); if (!b) return;
     let tm; b.addEventListener('click', () => { b.classList.add('flash-gold'); clearTimeout(tm); tm = setTimeout(() => b.classList.remove('flash-gold'), 1000); });
   });
