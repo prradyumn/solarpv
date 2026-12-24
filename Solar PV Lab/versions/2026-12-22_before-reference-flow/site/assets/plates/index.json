@@ -1,0 +1,36 @@
+[
+ {
+  "file": "plate_noon.webp",
+  "az": 0,
+  "span": 150,
+  "bottom": -0.02,
+  "vspan": 0.3,
+  "preset": "noon"
+ },
+ {
+  "file": "plate_noon.webp",
+  "az": 180,
+  "span": 150,
+  "bottom": -0.02,
+  "vspan": 0.3,
+  "preset": "noon",
+  "flipX": true
+ },
+ {
+  "file": "plate_golden.webp",
+  "az": 0,
+  "span": 150,
+  "bottom": -0.02,
+  "vspan": 0.3,
+  "preset": "golden"
+ },
+ {
+  "file": "plate_golden.webp",
+  "az": 180,
+  "span": 150,
+  "bottom": -0.02,
+  "vspan": 0.3,
+  "preset": "golden",
+  "flipX": true
+ }
+]

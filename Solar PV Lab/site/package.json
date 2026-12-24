@@ -1,0 +1,13 @@
+{
+  "name": "solar-pv-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Solar PV Installation & Troubleshooting: 3D ITI simulation. This folder is complete: npm install, then npm start.",
+  "scripts": {
+    "start": "serve . -l 8000"
+  },
+  "dependencies": {
+    "serve": "^14.2.8"
+  }
+}

@@ -1,0 +1,50 @@
+{
+ "morning": {
+  "bos.acdb": "morning/bos.acdb.webp",
+  "bos.conduits": "morning/bos.conduits.webp",
+  "bos.dcdb": "morning/bos.dcdb.webp",
+  "bos.earth": "morning/bos.earth.webp",
+  "bos.inverter": "morning/bos.inverter.webp",
+  "bos.junction": "morning/bos.junction.webp",
+  "bos.meter": "morning/bos.meter.webp",
+  "bos.tray": "morning/bos.tray.webp",
+  "site.clutter": "morning/site.clutter.webp",
+  "site.neighbours": "morning/site.neighbours.webp",
+  "site.roof": "morning/site.roof.webp",
+  "site.stair": "morning/site.stair.webp",
+  "site.surround": "morning/site.surround.webp",
+  "site.tank": "morning/site.tank.webp"
+ },
+ "noon": {
+  "bos.acdb": "noon/bos.acdb.webp",
+  "bos.conduits": "noon/bos.conduits.webp",
+  "bos.dcdb": "noon/bos.dcdb.webp",
+  "bos.earth": "noon/bos.earth.webp",
+  "bos.inverter": "noon/bos.inverter.webp",
+  "bos.junction": "noon/bos.junction.webp",
+  "bos.meter": "noon/bos.meter.webp",
+  "bos.tray": "noon/bos.tray.webp",
+  "site.clutter": "noon/site.clutter.webp",
+  "site.neighbours": "noon/site.neighbours.webp",
+  "site.roof": "noon/site.roof.webp",
+  "site.stair": "noon/site.stair.webp",
+  "site.surround": "noon/site.surround.webp",
+  "site.tank": "noon/site.tank.webp"
+ },
+ "golden": {
+  "bos.acdb": "golden/bos.acdb.webp",
+  "bos.conduits": "golden/bos.conduits.webp",
+  "bos.dcdb": "golden/bos.dcdb.webp",
+  "bos.earth": "golden/bos.earth.webp",
+  "bos.inverter": "golden/bos.inverter.webp",
+  "bos.junction": "golden/bos.junction.webp",
+  "bos.meter": "golden/bos.meter.webp",
+  "bos.tray": "golden/bos.tray.webp",
+  "site.clutter": "golden/site.clutter.webp",
+  "site.neighbours": "golden/site.neighbours.webp",
+  "site.roof": "golden/site.roof.webp",
+  "site.stair": "golden/site.stair.webp",
+  "site.surround": "golden/site.surround.webp",
+  "site.tank": "golden/site.tank.webp"
+ }
+}

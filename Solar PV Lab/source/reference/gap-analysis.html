@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solar PV Lab vs reference flow</title>
+<meta name="claude:search" content="A gap analysis comparing a 3D solar photovoltaic training simulation with a reference prototype's 15-step lesson flow. It shows the six-phase flow as coloured steps marked have, partial or missing, tables of flow and HUD differences, and a staged adoption plan. Navy and cyan e-learning design report.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f8ff,#030c29);--card:light-dark(#fff,#0b1a40);--ink:light-dark(#0b1633,#e8eefc);--mute:light-dark(#4d5b7a,#9fb0d4);--line:light-dark(#d5def0,#1e2f5c);--acc:light-dark(#087789,#22d3ee);--have:light-dark(#0f8a5f,#34d399);--part:light-dark(#b26b00,#fbbf24);--miss:light-dark(#c2264b,#fb7185)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+header{background:#030c29;color:#e8eefc;padding:40px 20px 28px}
+main,header>div{max-width:1240px;margin:0 auto}
+main{padding:0 20px 60px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:0 0 12px;font-weight:700}
+h2{font-size:24px;line-height:1.2;margin:44px 0 12px}
+header p{max-width:70ch;color:#b9c6e6;margin:0}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:24px}
+.verdict div{background:#0b1a40;border:1px solid #1e2f5c;border-radius:14px;padding:16px}
+.verdict b{display:block;font-size:20px;margin-bottom:4px}
+.ok{color:#34d399}.no{color:#fb7185}.st{color:#22d3ee}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:22px}
+.ph h3{font-size:14px;margin:0 0 8px;color:var(--mute);font-weight:600}
+.step{border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.35;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c)}
+.step small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.key{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mute);margin-top:12px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.flow{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td:first-child{font-weight:500}
+.tag{font-weight:600;color:var(--c);white-space:nowrap}
+ol{padding-left:22px}ol li{margin-bottom:8px;max-width:80ch}
+p{max-width:75ch}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div>
+<h1>Our design system fits the reference. Our lesson flow does not yet.</h1>
+<p>Solar PV Lab compared with the reference prototype's 15-step flow, 22 Dec 2026. The reference prototype was read in full. Its flow, text (650 keys) and screenshots are saved in <code>source/reference/</code>.</p>
+<div class="verdict">
+<div><b class="ok">Design system: mostly matches</b>Both use the same 3D-sim playbook: tokens, fonts, glass cards, loader, start screen, tour and dock. The gaps are HUD layout and a few tokens.</div>
+<div><b class="no">Flow: 5 of 15 steps</b>We have 5 sections and a quiz. The reference has 15 steps in 6 phases, with a check for understanding after most steps and a rubric report.</div>
+<div><b class="st">Physics: ours is stronger</b>Our engine can drive every reference experiment. The reference's quiz numbers assume a 1 kW, 2S2P system. Ours is 8 × 540 W in 2 strings of 4, so those numbers must be redone.</div>
+</div></div></header>
+<main>
+<h2>The reference flow, and what we already have</h2>
+<div class="flow" id="flow"></div>
+<div class="key"><span style="--c:var(--have)">We have it</span><span style="--c:var(--part)">Partly, or done differently</span><span style="--c:var(--miss)">Missing</span></div>
+
+<h2>Step by step</h2>
+<table class="stack"><thead><tr><th>Reference step</th><th>Ours today</th><th>Status</th><th>To adopt it</th></tr></thead><tbody id="rows"></tbody></table>
+
+<h2>Design system and HUD</h2>
+<table class="stack"><thead><tr><th>Area</th><th>Reference</th><th>Ours</th><th>Matches?</th></tr></thead><tbody id="hud"></tbody></table>
+
+<h2>Recommended order of work</h2>
+<p>Each stage can ship on its own. Every number in a rewritten question will come from our engine and be checked by a test, as the S3 answer already is.</p>
+<ol id="plan"></ol>
+<p class="note">The reference describes itself as a working prototype. Its geometry is placeholder, and its physics, safety text and Gujarati are drafts awaiting expert sign-off. Our photoreal site and intro film already go beyond it, so we keep them.</p>
+</main>
+<script>
+{
+const C={h:'var(--have)',p:'var(--part)',m:'var(--miss)'},L={h:'Have',p:'Partial',m:'Missing'};
+const S=[
+['Install','Install the system','9-step guided build, ITI order','m','—','Ghost-target build: PPE, base, structure + tilt, 8 modules, earthing/LA, MC4 + AJB, DCDB/inverter/ACDB/meter, tests, switch-on order. Needs new props'],
+['Explore','Our rooftop solar plant','Flythrough + “Explore system”','p','S1 Mission (film → rooftop)','Keep the film. Reword the brief: “can sunlight run our training centre?” The fault moves to Diagnose'],
+['Explore','Safety inspection','Find 5 hazards + PPE','m','—','5 hazard props and markers on our roof, plus a safety question'],
+['Explore','Know the system parts','Tap 9 components','p','Labels in S1/S5','A tap-to-identify list. We lack AJB, DCDB, ACDB, LA, net meter and earth pit as objects'],
+['Explore','Building blocks','Cell → module → string → array','p','Partly inside S2','A 4-level tap sequence and an “order” question'],
+['Explore','Inside a solar module','Explode, tap layers, zoom into a cell','h','S2 Inside a module','Add a “tap the cell layer” question'],
+['Experiment','Sunlight, heat and power','Predict first, sliders, I–V curve','p','S3 shows power, no I–V','Engine has moduleIV: add predict prompt, irradiance/temperature sliders, I–V chart'],
+['Experiment','Direction and tilt','Two goals: now, then whole day','h','S3 Sun, tilt, direction','Reframe as the two goals. Our answer (23° south) already matches'],
+['Configure','Series and parallel','Bench wiring, meter','m','—','Bench with 2 modules, terminals, meter; a “make ~60 V” task'],
+['Configure','Build the array','Wire strings to the AJB','m','—','Wire 2 strings of 4 to the inverter with a topology check'],
+['Experiment','Shadow on the panels','Tank shadow, X-ray, site B','h','S4 Shading lab','Our strongest part. Add the hour-slider framing and the “why so much loss” question'],
+['Experiment','Temperature and hotspots','Thermal camera, tap hot cell','p','Thermal is a S5 tool','Temperature slider, power-vs-temperature graph, tap the hot cell'],
+['Experiment','Follow the electricity','6 stages, DC/AC waves, 96 %','m','Inverter screen only','6-stage route, waveforms, efficiency, numeric question'],
+['Diagnose','Find the fault','8 tools → evidence → diagnosis → remedy','p','S5 Troubleshoot (4 faults)','Grow to 8 faults incl. “not a fault” cases; evidence gate; remedy step; before/after'],
+['Assess','Final assessment','2 new faults, fewer hints','p','S6 Quiz (MCQs)','Assess by doing. Our quiz questions move into the steps'],
+];
+const P=['Install','Explore','Experiment','Configure','Diagnose','Assess'];
+document.getElementById('flow').innerHTML=P.map(p=>`<div class="ph"><h3>${p}</h3>${S.map((s,i)=>s[0]===p?`<div class="step" style="--c:${C[s[3]]}">${i}. ${s[1]}<small>${s[2]}</small></div>`:'').join('')}</div>`).join('');
+const R=S.concat([['','Score → What you learned → Trainer report','','p','Score (5 stars) → Summary (6)','3 stars from the rubric, first-try ring, 7 recap tiles, Retake / Play again / Trainer report with 6 weighted skills and a safety flag'],['','Stall demo mode','','m','—','Only if the booth use is in our scope: 8 short steps, auto-restart after 75 s idle']]);
+document.getElementById('rows').innerHTML=R.map((s,i)=>`<tr><td>${i<15?i+'. ':''}${s[1]}</td><td>${s[4]}</td><td><span class="tag" style="--c:${C[s[3]]}">${L[s[3]]}</span></td><td>${s[5]}</td></tr>`).join('');
+const H=[
+['Tokens, font, cards','Playbook tokens','Same playbook tokens','h','Small: light background, light accent, blur; add warn tokens and layout widths'],
+['Identity, top left','Logo, eyebrow, step title','Plain title; logo bottom right','m',''],
+['Toolbar, top right','Language, narration, theme, full screen, restart step','Language, theme, full screen','p','Add narration and restart'],
+['Left card','Phase, one instruction, task checklist, details, question, action','One card for instruction, controls, readouts','m','Add checklist; move readouts out'],
+['Right column','Live readings + step controls','None','m',''],
+['Dock','6 phase dots, “Step n of 15”, Next → Check → Finish; locked until tasks done','5 dots + label; Next always open with a warning','p','Gating rule differs'],
+['Questions','Choice, pick, order, numeric, task; hint, then reveal','Choice only; hint, then reveal','p','Same feedback; add 4 types'],
+['Score','3 stars + first-try ring','5 stars','m',''],
+['3D look','Navy void, grid floor, placeholders','Photoreal roof, sky, city, film','h','Ours is ahead: keep it'],
+['Languages','English + Gujarati draft','7 languages','h','Ours covers more'],
+];
+document.getElementById('hud').innerHTML=H.map(h=>`<tr><td>${h[0]}</td><td>${h[1]}</td><td>${h[2]}</td><td><span class="tag" style="--c:${C[h[3]]}">${h[3]==='h'?'Yes':h[3]==='p'?'Partly':'No'}</span>${h[4]?' '+h[4]:''}</td></tr>`).join('');
+const PL=['<b>HUD alignment</b> (small, low risk): identity block with step title, narration and restart buttons, phase dots and “Step n of N”, task checklist, right readings column, Next locked until tasks are done.','<b>Question engine</b>: add pick, order, numeric and task types; first-try scoring; reveal after two tries; safety flag.','<b>Re-order what exists</b> into the 6 phases (steps 1, 5, 7, 10, 13 already exist).','<b>New Explore and Experiment steps</b> on our engine: building blocks, sun and heat with I–V, temperature and hotspots, follow the electricity.','<b>Configure</b>: bench, then array wiring.','<b>Install and Safety</b>: guided build and hazard hunt (the most new props).','<b>Diagnose, Assess, report</b>: 8 faults, evidence gate, remedy, two-fault assessment, trainer report.','<b>Demo mode</b>, only if needed.'];
+document.getElementById('plan').innerHTML=PL.map(x=>`<li>${x}</li>`).join('');
+}
+</script>
+</body></html>

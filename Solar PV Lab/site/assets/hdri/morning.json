@@ -1,0 +1,13 @@
+{
+ "source": "Poly Haven (CC0): morning_autumn_field_puresky",
+ "license": "CC0",
+ "files": {
+  "2k": "morning_2k_rgbe.png",
+  "1k": "morning_1k_rgbe.png"
+ },
+ "encoding": "RGBE in PNG (RGB mantissa, A exponent+128)",
+ "sunU": 0.6006,
+ "sunV": 0.3379,
+ "peak": 113603.5078125,
+ "exposure": 1.0
+}

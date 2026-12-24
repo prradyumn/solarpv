@@ -1,0 +1,13 @@
+{
+ "source": "Poly Haven (CC0): golden_industrial_sunset_02_puresky",
+ "license": "CC0",
+ "files": {
+  "2k": "golden_2k_rgbe.png",
+  "1k": "golden_1k_rgbe.png"
+ },
+ "encoding": "RGBE in PNG (RGB mantissa, A exponent+128)",
+ "sunU": 0.5996,
+ "sunV": 0.4863,
+ "peak": 1882.9320068359375,
+ "exposure": 1.0
+}
